@@ -31,7 +31,7 @@ search: The MonoGame Field Guide is a free, unofficial online course for learnin
 <li><strong>Learn the core</strong><span>The game loop, the content pipeline, sprites, text, input, audio, math and collision.</span></li>
 <li><strong>Build Brick Breaker</strong><span>Your first complete game, assembled file by file from what you just learned.</span></li>
 <li><strong>Grow the toolbox</strong><span>Screens, cameras, tilemaps, physics, particles, menus, game feel and saving, with the libraries most MonoGame projects use.</span></li>
-<li><strong>Build Little Blue Hood</strong><span>A platformer with three levels made in Tiled, slimes, moving platforms and a dark mine.</span></li>
+<li><strong>Build Little Blue Hood</strong><span>A platformer with three Tiled levels, slimes, moving platforms and a dark mine.</span></li>
 <li><strong>Go further</strong><span>Shaders, 3D, performance, debugging, and publishing for every platform.</span></li>
 <li><strong>Ship Neon Swarm</strong><span>A polished arena shooter that ties everything together, packaged for players.</span></li>
 </ol>

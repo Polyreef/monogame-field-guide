@@ -1,11 +1,11 @@
 ---
 title: "Little Blue Hood, part 1: a level you can play"
 nav: "Part 1: the level"
-description: Build a complete platformer with the tools that MonoGame developers commonly use. Levels painted in Tiled, characters drawn in Aseprite, and five community libraries. Part 1 makes three levels you can play, with collisions against tiles, planks and moving platforms, a hero that's fun to control, slimes, coins, checkpoints, and a camera with backdrops that scroll at different speeds.
+description: Build a complete platformer with the tools that MonoGame developers commonly use. Levels as Tiled maps, characters as Aseprite files, and five community libraries. Part 1 makes three levels you can play, with collisions against tiles, planks and moving platforms, a hero that's fun to control, slimes, coins, checkpoints, and a camera with backdrops that scroll at different speeds.
 level: intermediate
 ---
 
-The chapters before this one each covered one subject: cameras, tilemaps, particles, menus, saving. This project puts them together into a platformer with three levels. It's made the way many MonoGame games are: the levels come from Tiled, the characters come from Aseprite, libraries do the common jobs, and your own code is what makes the game *yours*.
+The chapters before this one each covered one subject: cameras, tilemaps, particles, menus, saving. This project puts them together into a platformer with three levels. It's set up the way many MonoGame games are: the levels are Tiled maps, the characters are Aseprite files, libraries do the common jobs, and your own code is what makes the game *yours*. (For this guide, a script wrote the levels and pictures in the formats of these two programs.)
 
 <figure class="fig"><img src="img/platformer.png" alt="The first level of Little Blue Hood, in pixel art. A small hero in a blue hood and a red scarf jumps above a wooden plank and has just collected a coin. Two more planks with coins hang lower at the sides. Two purple slimes walk on the grass below, next to a red mushroom. Behind them are green trees, blue mountains and clouds. The HUD shows 27 of 33 coins and a time of 24.2 seconds." width="1280" height="720" loading="lazy"><figcaption>The meadow, the first of three levels.</figcaption></figure>
 
