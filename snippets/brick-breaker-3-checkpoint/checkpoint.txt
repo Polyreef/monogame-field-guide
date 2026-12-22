@@ -1,0 +1,8 @@
+# Brick Breaker as it stands after step 3: a paddle that moves.
+copy projects/BrickBreaker/Source
+delete Ball.cs
+delete Bricks.cs
+delete HighScore.cs
+delete Sparks.cs
+keep BrickBreakerGame.cs Usings Class Setup DrawWalls
+append BrickBreakerGame.cs Step3.cs Temporary

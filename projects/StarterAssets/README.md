@@ -1,12 +1,15 @@
 # MonoGame Field Guide starter assets
 
-Free assets for practising with MonoGame and for the guide's two example games.
+Free assets for practising with MonoGame and for the guide's three example games.
 
 | Folder | Contents | Licence |
 |---|---|---|
-| `Sprites/` | Pixel-art sprites: a hero with run and jump frames, a coin sheet, a slime, tiles, a heart, a parallax hills strip, a nine-slice UI panel, and the Brick Breaker paddle, ball and brick | CC0 1.0 |
+| `Sprites/` | Pixel-art sprites: a hero with run and jump frames (as separate files and in one `hero-sheet.png`), a coin sheet, a slime, tiles, a heart, a parallax hills strip, a nine-slice UI panel, and the Brick Breaker paddle, ball and brick | CC0 1.0 |
+| `Aseprite/hero.aseprite` | The hero as an Aseprite file, with a tag for each animation | CC0 1.0 |
+| `Maps/` | A small level for the Tiled editor, `level1.tmx`, and its tileset `tiles.tsx`, which uses `Sprites/tiles.png` | CC0 1.0 |
+| `Hood/` | The platformer Little Blue Hood: Aseprite files of the hero, slime, coin and flag, a moving platform, and in `Hood/Maps/` three Tiled levels with their tileset and backdrops | CC0 1.0 |
 | `Neon/` | White glowing shapes for Neon Swarm: ship, enemies, bullet, glow and particle (tint them in code) | CC0 1.0 |
-| `Sounds/` | 13 short sound effects (16-bit WAV) | CC0 1.0 |
+| `Sounds/` | 13 short sound effects (16-bit WAV, the same on both sides; see below) | CC0 1.0 |
 | `Music/theme.ogg` | A 15-second music loop (44.1 kHz stereo Ogg Vorbis) | CC0 1.0 |
 | `Models/` | Low-poly 3D models for the 3D chapters: `windmill.glb` (a windmill whose blades are a separate bone) and `crate.gltf` with `crate.bin` and its texture `crate_color.png` | CC0 1.0 |
 | `Textures/crate.png` | The crate texture for the 3D basics chapter | CC0 1.0 |
@@ -32,7 +35,21 @@ content.Include<WildcardRule>("Sprites/*.png");
 content.Include<WildcardRule>("Sounds/*.wav");
 content.Include<WildcardRule>("Music/*.ogg");
 content.Include<WildcardRule>("Fonts/*.spritefont");
+content.IncludeCopy<WildcardRule>("Fonts/*.ttf");     // for FontStashSharp and Gum
 ```
+
+The levels and the Aseprite files need the Content Pipeline packages of
+MonoGame.Extended and MonoGame.Aseprite. Name the importers, or the build skips
+the files:
+
+```csharp
+content.Include<WildcardRule>("Maps/*.tmx",
+    new TiledTilemapImporter(), new TilemapProcessor());
+content.Include<WildcardRule>("Aseprite/*.aseprite",
+    new AsepriteFileContentImporter(), new AsepriteFileContentProcessor());
+```
+
+Copy `Sprites/tiles.png` together with `Maps/`, because the tileset uses it.
 
 The 3D models need the `FbxImporter`, and the `.gltf` file's companion files
 must not be built on their own:
@@ -44,6 +61,16 @@ content.Exclude<WildcardRule>("Models/*.bin");
 content.Exclude<WildcardRule>("Models/*.png");
 ```
 
-The models are made by `tools/make_models.py` in the guide's repository.
+The assets are made by the scripts in `tools/` in the guide's repository:
+https://github.com/Polyreef/monogame-field-guide
 
-See the guide's chapter on the content pipeline for details.
+The sounds are stereo files with the same sound on both sides, because MonoGame
+3.8.6.1 plays mono files wrongly on Vulkan and DirectX 12: one side comes out
+upside down, so the sound can vanish on a single speaker. MonoGame's `Apply3D`
+needs mono files, though. FFmpeg makes one with:
+
+```bash
+ffmpeg -i coin.wav -ac 1 coin-mono.wav
+```
+
+See the guide's chapters for details: https://polyreef.github.io/monogame-field-guide/

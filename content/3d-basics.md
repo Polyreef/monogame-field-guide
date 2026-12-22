@@ -78,7 +78,7 @@ Keep the near plane as far out as your game allows. The depth buffer, explained 
 
 This complete game draws a triangle with a different colour at each corner, spinning around the vertical axis:
 
-```csharp file="snippets/3d-basics/TriangleGame.cs" region="All" title="TriangleGame.cs"
+```csharp file="snippets/3d-basics/TriangleGame.cs" region="All" title="Game1.cs"
 ```
 
 <figure class="fig"><img src="img/3d-triangle.png" alt="A triangle on a cornflower blue background. Its top corner is red, its bottom right corner green and its bottom left corner blue, with the colours blending smoothly in between." width="480" height="300" loading="lazy"><figcaption>The triangle, before it starts spinning. The graphics card blends the corner colours across it.</figcaption></figure>
@@ -124,6 +124,8 @@ So when you build a shape, list each triangle's corners clockwise as seen from o
 
 ## Vertices and indices: a cube
 
+The rest of this chapter builds the scene from the picture at the top, one part per section. The game runs once you've added every part up to [the camera](#an-orbit-camera). It uses two files from the [starter asset pack](downloads/StarterAssets.zip), `Textures/crate.png` and `Fonts/Hud.spritefont`, so your [builder](content-pipeline.html#writing-build-rules) needs a rule for each of the two folders.
+
 A cube has 8 corners, but this one has 24 vertices: each face needs its own four, because a vertex also carries a **normal**, the direction its surface faces, which lighting needs, and texture coordinates, which differ per face. **Indices** then list which vertices make each triangle, so shared corners aren't repeated: 6 faces × 2 triangles × 3 corners = 36 indices.
 
 ```csharp file="snippets/3d-basics/Shapes.cs" region="Cube" title="Shapes.cs"
@@ -131,7 +133,7 @@ A cube has 8 corners, but this one has 24 vertices: each face needs its own four
 
 The cube doesn't change, so it goes into a `VertexBuffer` and an `IndexBuffer`, which live on the graphics card. Copying it there once is much faster than sending it with every draw:
 
-```csharp file="snippets/3d-basics/Basics3DGame.cs" region="Load" title="Basics3DGame.cs"
+```csharp file="snippets/3d-basics/Basics3DGame.cs" region="Load" title="Game1.cs"
 ```
 
 Each crate is the same cube with its own world matrix:
@@ -149,6 +151,9 @@ The order of the multiplication matters. MonoGame applies matrices from left to 
 - The ground is two triangles from `Shapes.Ground`, sent with `DrawUserPrimitives`. With so few vertices, a buffer would gain nothing.
 - `SetVertexBuffer` and `Indices` choose the cube, and `DrawIndexedPrimitives` draws its 12 triangles once per crate.
 - Each `Apply` sends the effect's current settings to the graphics card, so call it after changing `World` or anything else, and before drawing.
+- `Sky` and `_camera` come from the sections on [lighting](#lighting-and-fog) and [the camera](#an-orbit-camera) below.
+
+`Ground` is the second method of `Shapes`:
 
 ```csharp file="snippets/3d-basics/Shapes.cs" region="Ground"
 ```
@@ -231,14 +236,16 @@ This camera circles around a point, like the camera in a strategy game or a 3D m
 
 Update it every frame, then hand its matrices to the effect, as `Draw` does:
 
-```csharp file="snippets/3d-basics/Basics3DGame.cs" region="CameraUpdate" title=""
+```csharp file="snippets/3d-basics/Basics3DGame.cs" region="CameraUpdate"
 ```
+
+Now all the parts are there. Run the game: drag with the right mouse button to turn the camera, and zoom with the wheel.
 
 For a first-person camera, keep the position and the two angles instead, and look from the position in the direction the angles give. The maths is the same as in `Position`, the other way round.
 
 ## Picking: what's under the mouse?
 
-To find what the mouse points at, turn the mouse position into a **ray**, a line that starts at the camera and goes into the scene, then test which objects it hits:
+To find what the mouse points at, turn the mouse position into a **ray**, a line that starts at the camera and goes into the scene, then test which objects it hits. A new static class does that:
 
 ```csharp file="snippets/3d-basics/Picking.cs" region="MouseRay" title="Picking.cs"
 ```
@@ -247,6 +254,18 @@ To find what the mouse points at, turn the mouse position into a **ray**, a line
 
 ```csharp file="snippets/3d-basics/Basics3DGame.cs" region="Picking"
 ```
+
+Call it in `Update`, after the camera has moved:
+
+```csharp file="snippets/3d-basics/Basics3DGame.cs" region="Hover"
+```
+
+Then the crate under the mouse can glow. In `Draw`, set its own light before the crate's `Apply`:
+
+```csharp file="snippets/3d-basics/Basics3DGame.cs" region="Glow"
+```
+
+`EmissiveColor` is light that comes from the object itself. The effect keeps its settings between draws, which is why `Draw` sets it back to zero for the ground.
 
 Testing against one `BoundingBox` in world coordinates would only be exact for crates that aren't turned, because a `BoundingBox` is always lined up with the axes. Instead, the code moves the ray into each crate's own space with the inverse of its world matrix, where every crate is the same unit cube. I checked both ways:
 

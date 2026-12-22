@@ -22,7 +22,6 @@ public class MobileGame : Game
     private readonly Player _player = new();
     private bool _paused;
     private GamePadState _previousPad;
-    private bool _hasTouch;
 
     // [snippet:Orientation]
     public MobileGame()
@@ -67,6 +66,7 @@ public class MobileGame : Game
     private VirtualStick _stick;
     private TouchButton _jump, _fire;
     private Texture2D _circle;
+    private bool _hasTouch;                         // is there a touch screen?
 
     private void LayOutControls()
     {

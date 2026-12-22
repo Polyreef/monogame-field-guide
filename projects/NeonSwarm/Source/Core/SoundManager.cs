@@ -13,10 +13,10 @@ namespace NeonSwarm;
 /// </summary>
 public class SoundManager
 {
-    private readonly Dictionary<SoundEffect, List<SoundEffectInstance>> _playing = new();
+    private readonly Dictionary<SoundEffect, List<SoundEffectInstance>> _playing =
+        new();
     private float _musicVolume = 1f;
-    // volume per second, while fading out
-    private float _fadeSpeed;
+    private float _fadeSpeed;                 // volume per second, while fading out
 
     /// <summary>Player settings, 0 to 1.</summary>
     public float EffectsVolume { get; set; } = 1f;
@@ -46,13 +46,14 @@ public class SoundManager
                 instances.RemoveAt(i);
             }
         }
+        // Ten coins in one frame sound like one loud coin anyway.
         if (instances.Count >= maxOverlapping)
-            // ten coins in one frame sound like one loud coin anyway
             return false;
 
-        var instance = sound.CreateInstance();
+        float pitch = (Random.Shared.NextSingle() * 2f - 1f) * pitchVariation;
+        SoundEffectInstance instance = sound.CreateInstance();
         instance.Volume = MathHelper.Clamp(Perceived(EffectsVolume) * volume, 0f, 1f);
-        instance.Pitch = MathHelper.Clamp((Random.Shared.NextSingle() * 2f - 1f) * pitchVariation, -1f, 1f);
+        instance.Pitch = MathHelper.Clamp(pitch, -1f, 1f);
         instance.Pan = MathHelper.Clamp(pan, -1f, 1f);
         try
         {
@@ -60,8 +61,7 @@ public class SoundManager
         }
         catch (InstancePlayLimitException)
         {
-            // every voice is busy: skip this sound
-            instance.Dispose();
+            instance.Dispose();               // every voice is busy: skip this sound
             return false;
         }
         instances.Add(instance);
@@ -73,7 +73,8 @@ public class SoundManager
     {
         _fadeSpeed = 0f;
         MediaPlayer.Volume = Perceived(_musicVolume);
-        if (MediaPlayer.Queue.ActiveSong == song && MediaPlayer.State == MediaState.Playing)
+        if (MediaPlayer.Queue.ActiveSong == song
+            && MediaPlayer.State == MediaState.Playing)
             return;
         MediaPlayer.IsRepeating = loop;
         MediaPlayer.Play(song);
@@ -90,15 +91,14 @@ public class SoundManager
     /// <summary>Call every frame.</summary>
     public void Update(GameTime gameTime)
     {
-        if (_fadeSpeed > 0f)
+        if (_fadeSpeed <= 0f)
+            return;
+        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        MediaPlayer.Volume = MathF.Max(0f, MediaPlayer.Volume - _fadeSpeed * dt);
+        if (MediaPlayer.Volume <= 0f)
         {
-            MediaPlayer.Volume = MathF.Max(0f,
-                MediaPlayer.Volume - _fadeSpeed * (float)gameTime.ElapsedGameTime.TotalSeconds);
-            if (MediaPlayer.Volume <= 0f)
-            {
-                MediaPlayer.Stop();
-                _fadeSpeed = 0f;
-            }
+            MediaPlayer.Stop();
+            _fadeSpeed = 0f;
         }
     }
 
@@ -108,7 +108,7 @@ public class SoundManager
     /// </summary>
     public static float Perceived(float setting) => setting * setting;
 
-    /// <summary>Volume and pan for a sound at a position, heard from the listener's position.</summary>
+    /// <summary>Volume and pan for a sound somewhere in the world.</summary>
     public static (float volume, float pan) Positional(Vector2 source,
         Vector2 listener, float hearingRange)
     {

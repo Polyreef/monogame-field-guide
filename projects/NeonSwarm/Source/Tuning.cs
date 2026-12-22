@@ -2,14 +2,14 @@ namespace NeonSwarm;
 
 // [snippet:Tuning]
 /// <summary>
-/// Every number that changes how the game plays, in one place. Speeds are in
-/// pixels per second and times in seconds.
+/// Every number that changes how the game plays, in one place. Lengths are in
+/// units: one unit is a pixel in a 1280 x 720 window. Times are in seconds.
 /// </summary>
 public static class Tuning
 {
-    // The game is drawn at this size, then scaled to the window.
-    public const int ScreenWidth = 1280, ScreenHeight = 720;
-    // The arena is bigger than the screen: the camera follows the ship.
+    // The part of the arena you see. It's scaled to fill the window.
+    public const int ViewWidth = 1280, ViewHeight = 720;
+    // The arena is bigger than the view: the camera follows the ship.
     public const int ArenaWidth = 2000, ArenaHeight = 1250;
 
     // The ship

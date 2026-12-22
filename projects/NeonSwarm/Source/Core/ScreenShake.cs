@@ -12,7 +12,7 @@ namespace NeonSwarm;
 public class ScreenShake
 {
     public float Trauma;                      // 0 to 1
-    public float MaxOffset = 12f;             // pixels, at full trauma
+    public float MaxOffset = 12f;             // units of the view, at full trauma
     public float MaxAngle = 0.04f;            // radians, at full trauma
     public float Recovery = 1.5f;             // trauma lost per second
     public float Frequency = 25f;             // how fast it wiggles

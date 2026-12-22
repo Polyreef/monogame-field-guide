@@ -96,7 +96,7 @@ HLSL looks like C#, with types and functions made for graphics:
 
 Load the effect, find its parameters once, and pass it to `Begin`:
 
-```csharp file="snippets/shaders/ShaderGame.cs" region="Load" title="ShaderGame.cs"
+```csharp file="snippets/shaders/ShaderGame.cs" region="Load" title="Game1.cs"
 ```
 
 ```csharp file="snippets/shaders/ShaderGame.cs" region="Draw"
@@ -108,7 +108,7 @@ Every sprite drawn between that `Begin` and `End` goes through the effect. To dr
 
 Global variables in the effect, such as `Amount`, are **parameters**. Set them from C# with `SetValue`. A `float` takes a `float`, a `float2` a `Vector2`, a `float4` a `Vector4` (`Color.ToVector4()` converts colours), a `float4x4` a `Matrix`, and a texture a `Texture2D`. Parameter names are case-sensitive: `Parameters["amount"]` returned `null` for a parameter called `Amount`.
 
-Values stay set until you change them. Set constant values once, after loading:
+Values stay set until you change them. Set constant values once, after loading. `_wave` and `_outline` are two more `Effect` fields, for effects from [further down](#six-effects), and `_waveTime` is another `EffectParameter`:
 
 ```csharp file="snippets/shaders/ShaderGame.cs" region="SetUp"
 ```
@@ -174,7 +174,7 @@ A see-through pixel with an opaque neighbour is just outside the shape, so it be
 
 ## Post-processing
 
-**Post-processing** applies an effect to the whole finished image instead of to single sprites. Draw the game into a [render target](render-targets.html), then draw the render target to the screen through the effect:
+**Post-processing** applies an effect to the whole finished image instead of to single sprites. Draw the game into a [render target](render-targets.html), then draw the render target to the screen through the effect. Here, `_gameImage` is a `RenderTarget2D` of 320 × 180 pixels, and `DrawGame` stands for all your drawing code:
 
 ```csharp file="snippets/shaders/ShaderGame.cs" region="PostProcess"
 ```

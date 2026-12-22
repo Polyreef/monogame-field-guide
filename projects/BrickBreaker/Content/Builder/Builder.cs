@@ -28,8 +28,8 @@ public class Builder : ContentBuilder
         content.Include<WildcardRule>("Sounds/*.wav");
         content.Include<WildcardRule>("Music/*.ogg");
 
-        // Fonts: the .spritefont files describe them; they find the .ttf next to them.
-        content.Include<WildcardRule>("Fonts/*.spritefont");
+        // The font is copied as it is: FontStashSharp reads it while the game runs.
+        content.IncludeCopy<WildcardRule>("Fonts/*.ttf");
 
         return content;
     }

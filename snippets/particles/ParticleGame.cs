@@ -1,15 +1,17 @@
+using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
+using MonoGame.Extended.Graphics;
+using MonoGame.Extended.Particles;
+using MonoGame.Extended.Particles.Primitives;
 
 namespace ParticleExamples;
 
 public class ParticleGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private SpriteBatch _spriteBatch;
-    private ParticleEmitter _fire, _explosions;
-    private MouseState _previousMouse;
+    private Vector2 _rocketPosition, _previousRocketPosition;
+    private ParticleEffect _trail;
 
     public ParticleGame()
     {
@@ -19,48 +21,70 @@ public class ParticleGame : Game
     }
 
     // [snippet:Usage]
+    private SpriteBatch _spriteBatch;
+    private ParticleEffect _fire, _smoke, _explosions;
+
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        Texture2D glow = Content.Load<Texture2D>("Neon/glow");     // a soft white circle
+        InputHelper.Setup(this);
 
-        // A torch that burns all the time...
-        _fire = new ParticleEmitter(glow, Effects.Fire) { Position = new Vector2(200,
-            300) };
-        _fire.Emitting = true;
-
-        // ...and one emitter reused for every explosion.
-        _explosions = new ParticleEmitter(glow, Effects.Explosion, capacity: 2000);
+        var glow = new Texture2DRegion(Content.Load<Texture2D>("Neon/glow"));
+        _fire = Effects.Fire(glow);                // burns all the time
+        _fire.Position = new Vector2(200f, 300f);
+        _smoke = Effects.Smoke(glow);
+        _smoke.Position = new Vector2(200f, 260f);
+        _explosions = Effects.Explosion(glow);     // one effect for every explosion
     }
 
     protected override void Update(GameTime gameTime)
     {
-        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        MouseState mouse = Mouse.GetState();
-        bool clicked = mouse.LeftButton == ButtonState.Pressed
-            && _previousMouse.LeftButton == ButtonState.Released;
-        if (clicked)
-        {
-            _explosions.Position = mouse.Position.ToVector2();
-            _explosions.Burst(60);
-        }
-        _previousMouse = mouse;
+        InputHelper.UpdateSetup(gameTime);
 
-        _fire.Update(dt);
-        _explosions.Update(dt);
+        // Trigger before Update, so that new particles get their first colour and size.
+        if (MouseCondition.Pressed(MouseButton.LeftButton))
+            _explosions.Trigger(InputHelper.NewMouse.Position.ToVector2());
+
+        _fire.Update(gameTime);
+        _smoke.Update(gameTime);
+        _explosions.Update(gameTime);
+
+        InputHelper.UpdateCleanup();
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.Clear(new Color(15, 18, 32));
-        // Additive particles set their alpha to zero, so one AlphaBlend batch
-        // can draw glowing and ordinary particles together.
-        _spriteBatch.Begin(blendState: BlendState.AlphaBlend);
-        _fire.Draw(_spriteBatch);
-        _explosions.Draw(_spriteBatch);
-        _spriteBatch.End();
+        DrawEffects(BlendState.AlphaBlend, _smoke);              // covers what's behind it
+        DrawEffects(BlendState.Additive, _fire, _explosions);    // glows
         base.Draw(gameTime);
     }
+
+    private void DrawEffects(BlendState blendState, params ParticleEffect[] effects)
+    {
+        // The library looks here to decide how to fade particles.
+        GraphicsDevice.BlendState = blendState;
+        _spriteBatch.Begin(blendState: blendState);
+        foreach (ParticleEffect effect in effects)
+            _spriteBatch.Draw(effect);
+        _spriteBatch.End();
+    }
     // [/snippet:Usage]
+
+    private void Trail()
+    {
+        // [snippet:Trail]
+        // Spread the new particles along the path since the last frame.
+        _trail.Trigger(new LineSegment(_previousRocketPosition, _rocketPosition), 0f);
+        _previousRocketPosition = _rocketPosition;
+        // [/snippet:Trail]
+    }
+
+    private void Ember()
+    {
+        // [snippet:Ember]
+        _fire = Content.Load<ParticleEffect>("Particles/fire");
+        // [/snippet:Ember]
+    }
 }

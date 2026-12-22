@@ -10,8 +10,6 @@ namespace WindowAndGraphics;
 public class WindowGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private KeyboardState _previousKeyboard;
-    private bool _isResizing;
 
     // [snippet:Constructor]
     public WindowGame()
@@ -67,21 +65,29 @@ public class WindowGame : Game
     // [/snippet:Fullscreen]
 
     // [snippet:AltEnter]
+    private KeyboardState _keyboard, _previousKeyboard;
+
     protected override void Update(GameTime gameTime)
     {
-        KeyboardState keyboard = Keyboard.GetState();
+        _previousKeyboard = _keyboard;
+        _keyboard = Keyboard.GetState();
 
-        bool alt = keyboard.IsKeyDown(Keys.LeftAlt) || keyboard.IsKeyDown(Keys.RightAlt);
-        bool enterPressed = keyboard.IsKeyDown(Keys.Enter) && _previousKeyboard.IsKeyUp(Keys.Enter);
-        if ((alt && enterPressed) || (keyboard.IsKeyDown(Keys.F11) && _previousKeyboard.IsKeyUp(Keys.F11)))
+        bool alt = _keyboard.IsKeyDown(Keys.LeftAlt)
+            || _keyboard.IsKeyDown(Keys.RightAlt);
+        if ((alt && Pressed(Keys.Enter)) || Pressed(Keys.F11))
             ToggleFullscreen();
 
-        _previousKeyboard = keyboard;
         base.Update(gameTime);
     }
+
+    // True only in the frame in which the key went down.
+    private bool Pressed(Keys key) =>
+        _keyboard.IsKeyDown(key) && _previousKeyboard.IsKeyUp(key);
     // [/snippet:AltEnter]
 
     // [snippet:Resizable]
+    private bool _isResizing;
+
     protected override void Initialize()
     {
         Window.AllowUserResizing = true;

@@ -1,0 +1,6 @@
+# Brick Breaker as it stands after step 5: a first small game.
+copy projects/BrickBreaker/Source
+delete HighScore.cs
+delete Sparks.cs
+keep BrickBreakerGame.cs Usings Class Setup DrawWalls WallBoxes
+append BrickBreakerGame.cs Step5.cs Temporary

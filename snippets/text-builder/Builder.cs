@@ -39,6 +39,11 @@ public class FontBuilder : ContentBuilder
             });
         // [/snippet:TtfRule]
 
+        // [snippet:CopyRule]
+        // Copy the font files as they are, for FontStashSharp and Gum.
+        content.IncludeCopy<WildcardRule>("Fonts/*.ttf");
+        // [/snippet:CopyRule]
+
         return content;
     }
 }

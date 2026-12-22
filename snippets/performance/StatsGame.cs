@@ -1,3 +1,4 @@
+using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -9,7 +10,6 @@ public class StatsGame : Game
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private SpriteFont _font;
-    private KeyboardState _previousKeys;
 
     public StatsGame()
     {
@@ -19,6 +19,7 @@ public class StatsGame : Game
 
     protected override void LoadContent()
     {
+        InputHelper.Setup(this);
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Fonts/Hud");
     }
@@ -29,16 +30,15 @@ public class StatsGame : Game
     protected override void Update(GameTime gameTime)
     {
         _stats.BeginFrame();
+        InputHelper.UpdateSetup(gameTime);
 
-        var keys = Keyboard.GetState();
-        if (keys.IsKeyDown(Keys.F3) && _previousKeys.IsKeyUp(Keys.F3))
+        if (KeyboardCondition.Pressed(Keys.F3))
             _stats.Visible = !_stats.Visible;
-        _previousKeys = keys;
-
         // ... the game's own update ...
 
-        _stats.EndUpdate();
         base.Update(gameTime);
+        InputHelper.UpdateCleanup();
+        _stats.EndUpdate();
     }
 
     protected override void Draw(GameTime gameTime)

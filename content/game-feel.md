@@ -23,10 +23,10 @@ Players judge a game by its controls within seconds. For a platformer, these are
 
 All of these live in one class, with every number in a settings object so you can tune them:
 
-```csharp file="snippets/game-feel/Controller.cs" region="Settings" title="Controller.cs"
+```csharp file="snippets/game-feel/Controller.cs" region="Settings" title="PlatformerController.cs"
 ```
 
-```csharp file="snippets/game-feel/Controller.cs" region="Controller"
+```csharp file="snippets/game-feel/Controller.cs" region="Controller" title="PlatformerController.cs"
 ```
 
 The controller only decides the velocity. Moving and colliding is still the job of `MoveAndCollide` from the [Collision](collision.html#movement-that-slides-along-walls) chapter, which also works out `OnGround`. Copy the velocity back afterwards, because hitting a wall or a floor changes it:
@@ -76,16 +76,21 @@ I ran the controller in a simulation at 60 updates per second, with a floor, a l
 <figcaption>Height over time for three jumps, from the simulation. The stronger fall gravity shortens the way down without changing the height.</figcaption>
 </figure>
 
-A tenth of a second of coyote time and buffering is common, and it's enough to cover the misses in the test above. Tune the numbers while playing, not on paper: put the `MoveSettings` in a JSON file you can reload with a key (see [Saving and loading](saving.html)), or show sliders in a debug panel.
+A tenth of a second of coyote time and buffering is common (*Celeste* uses [exactly that](projects-to-explore.html#one-file-from-celeste)), and it's enough to cover the misses in the test above. Tune the numbers while playing, not on paper: put the `MoveSettings` in a JSON file you can reload with a key (see [Saving and loading](saving.html)), or change them with [sliders](debugging.html#changing-values-while-the-game-runs) while the game runs.
 
 ## Screen shake
 
 Shaking the camera when something big happens is the most famous feedback effect, and the easiest to overdo. A good way to control it is **trauma**: each impact adds some trauma, from 0 to 1, which fades on its own. The shake is based on the *square* of the trauma, so small hits barely move the screen while big ones really shake it, and overlapping hits build up naturally:
 
-```csharp file="snippets/game-feel/Shake.cs" region="Shake" title="Shake.cs"
+```csharp file="snippets/game-feel/Shake.cs" region="Shake" title="ScreenShake.cs"
 ```
 
-The [camera](camera.html#rotation-and-shake) applies it through its `Offset`, which moves the view without disturbing the camera's following and clamping. The usage code is in the next section. In a test, a trauma of 0.3 moved the view by at most 0.6 pixels for 0.2 seconds, a gentle bump, while a full trauma of 1 moved it up to 9.3 pixels and lasted two thirds of a second.
+The [Camera](camera.html#rotation-and-shake) chapter's `GetShakenViewMatrix` applies it. It moves and turns the picture without disturbing the camera's following and world bounds:
+
+```csharp file="snippets/game-feel/FeelGame.cs" region="ApplyShake" title="Game1.cs"
+```
+
+In a test, a trauma of 0.3 moved the view by at most 0.6 units for 0.2 seconds, a gentle bump, while a full trauma of 1 moved it by up to 9.3 units and lasted two thirds of a second.
 
 The shake uses smooth noise rather than a new random offset every frame. Random offsets look like jittery vibration, while noise looks like a rumble. Rotation adds a lot: a few hundredths of a radian is enough. Shake only the world camera, never the HUD, which must stay readable.
 
@@ -104,7 +109,7 @@ Only the world receives the scaled and frozen `dt`. The shake, the UI and the me
 
 Flashing an enemy white for a moment when it's hit is a clear signal that the attack connected. Tinting can't do it, because tinting multiplies colours and can only darken a sprite, never make it whiter. Instead, make a white silhouette of the texture once, when the game loads:
 
-```csharp file="snippets/game-feel/Effects.cs" region="Silhouette" title="Effects.cs"
+```csharp file="snippets/game-feel/Effects.cs" region="Silhouette" title="Silhouette.cs"
 ```
 
 ```csharp file="snippets/game-feel/FeelGame.cs" region="LoadSilhouette"
@@ -115,7 +120,7 @@ Then draw it over the sprite, fading it out:
 ```csharp file="snippets/game-feel/FeelGame.cs" region="Flash"
 ```
 
-`GetData` needs an uncompressed texture, which is what the content pipeline produces for sprites by default. With a sprite sheet, the silhouette is a sheet too, so draw it with the same source rectangle. A [shader](shaders.html) can also flash a sprite without an extra texture.
+`GetData` needs an uncompressed texture, which is what the content pipeline produces for sprites by default. The slime's picture is a sprite sheet, so its silhouette is one too, and both are drawn with the same source rectangle. A [shader](shaders.html) can also flash a sprite without an extra texture.
 
 ## Squash and stretch
 
@@ -127,9 +132,16 @@ Animators have used squash and stretch for nearly a century: a bouncing ball str
 ```csharp file="snippets/game-feel/FeelGame.cs" region="Landing"
 ```
 
-The controller's `Jumped` event calls `Squash.Jump`, and landing is detected by `OnGround` changing from false to true. The origin is at the bottom centre of the sprite, so the feet stay planted while the body squashes.
+The controller's `Jumped` event calls `Squash.Jump`, and landing is detected by the body's `OnGround` changing from false to true. The origin is at the bottom centre of the sprite, so the feet stay planted while the body squashes.
 
 <figure class="fig"><img src="img/game-feel-squash-flash.png" alt="Left: the hero drawn normally, stretched tall and thin for a jump, and squashed short and wide for a landing, all standing on the same ground line. Right: a purple slime drawn normally, completely white at the moment it's hit, and half white as the flash fades." width="1100" height="240" loading="lazy"><figcaption>Squash and stretch, and a hit flash, drawn with this chapter's <code>Squash</code> and <code>Silhouette</code> classes.</figcaption></figure>
+
+:::details The rest of this example
+Everything around the code above: a hero, a platform and a slime. Run with the arrow keys, jump with Space, and press H to hit the slime. `Player` comes from the [Collision](collision.html#movement-that-slides-along-walls) chapter, the camera from the [Camera](camera.html) chapter, and the pictures from the [starter asset pack](downloads/StarterAssets.zip).
+
+```csharp file="snippets/game-feel/FeelGame.cs" region="Rest" usings="all"
+```
+:::
 
 ## Particles, sound and small touches
 

@@ -39,7 +39,7 @@ Render targets have a few behaviours that surprise everyone once. I checked each
 
 (Older tutorials talk about a **purple screen**. XNA, and earlier versions of MonoGame, cleared discarded targets to purple rather than black, to make the mistake obvious.)
 
-**The window is discarded too.** The window's back buffer also uses `DiscardContents`. In my test, I drew to the window, switched to a render target and back, and the window had been cleared to black. So within a frame, **render into your targets first, then draw to the window**. Don't draw half the scene, render a minimap, then draw the other half.
+**The window is discarded too.** The window's back buffer also uses `DiscardContents`. In my test, I drew to the window, switched to a render target and back, and the window had been cleared to black. So within a frame, **render into your targets first, then draw to the window**. Don't draw half of the world, render a minimap, then draw the other half.
 
 **There's no depth buffer by default.** A new render target has `DepthFormat.None` (the window has `Depth24`). That doesn't matter for 2D, but 3D drawn into a render target needs a depth buffer, or faces draw in the wrong order:
 
@@ -76,8 +76,17 @@ After the resize, the back buffer had followed the window to 1000×700 by itself
 
 Pick a virtual resolution that divides common screens evenly. **320×180**, **384×216**, **480×270** and **640×360** are all 16:9 and scale by a whole number to 1920×1080. 640×360 also scales by exactly 4 to 2560×1440 and by 6 to 3840×2160.
 
+### A camera in the virtual screen
+
+A [camera](camera.html) asks its viewport adapter how big the view is, and how much to scale. The ready-made adapters scale for the window, but here `VirtualScreen` does that already. So give the camera an adapter that always has the virtual screen's size and never scales:
+
+```csharp file="snippets/render-targets/FixedViewportAdapter.cs" region="FixedViewportAdapter"
+```
+
+Create the camera with `new OrthographicCamera(new FixedViewportAdapter(GraphicsDevice, 320, 180))`, and use it like any other, between `BeginDraw` and `EndDraw`. The [platformer project](platformer-1.html) combines the two that way.
+
 > [!TIP]
-> For games with smooth, high-resolution art you don't need a render target: pass a scaling matrix such as `Matrix.CreateScale(window.Width / 1920f)` as the `transformMatrix` of `SpriteBatch.Begin`, and design at 1920×1080. It's cheaper, and sprites keep their full detail when the window is larger.
+> For games with smooth, high-resolution art you don't need a render target: the [Camera](camera.html#one-view-for-every-window-size) chapter's `BoxingViewportAdapter` scales the picture straight in the window, cheaper and with full detail at any size. Use this class when you want every art pixel to stay a perfectly even square, or when you need the finished picture as a texture, for lighting and post-processing below.
 
 ## 2D lighting
 
@@ -85,12 +94,12 @@ A classic render target technique: draw the lights into a texture of their own, 
 
 <figure class="fig"><img src="img/render-targets-lighting.png" alt="Three panels. The first shows a small pixel-art level in daylight: a hero, crates, spikes, a brick platform with three coins, and a purple slime. The second shows the light map: a dark blue background with an orange glow, a blue glow, three small yellow dots and a green glow. The third, larger panel shows the level at night: everything is dark blue except where the glows are, so the hero stands in torchlight, the platform and coins are lit blue, and the slime glows green." width="1040" height="470" loading="lazy"><figcaption>Rendered with the <code>LightMap</code> class below, at 320×180, scaled up 2× for the result.</figcaption></figure>
 
-```csharp file="snippets/render-targets/Lighting.cs" region="Lighting"
+```csharp file="snippets/render-targets/Lighting.cs" region="Lighting" title="LightMap.cs"
 ```
 
 Two custom blend states do the work. `AddLight` adds the light colours together, so overlapping lights get brighter. `Multiply` multiplies the colour already on screen by the light map's colour: the formula is *source × destination colour + destination × zero*.
 
-The lights are drawn with the camera's matrix, so they stay attached to the world as the camera moves. The `glow` texture is a soft white circle; the starter pack's `Neon/glow.png` works well. Because of the discard rule, the order within the frame matters:
+The lights are drawn with the camera's matrix, so they stay attached to the world as the camera moves. The `glow` texture is a soft white circle; the starter pack's `Neon/glow.png` works well. Because of the discard rule, the order within the frame matters. In this example, `_lights` is a `LightMap`, `DrawWorld` is your own drawing code, and `_camera` is the matrix that it passes to `Begin`:
 
 ```csharp file="snippets/render-targets/Lighting.cs" region="LightingDraw"
 ```
@@ -131,8 +140,8 @@ Brick Breaker's F12 key uses this: it draws one frame a second time into a rende
 
 ## Exercises
 
-1. Convert Brick Breaker to a 320×180 virtual resolution with the `VirtualScreen` class. Set the window to be resizable and try different sizes.
+1. Brick Breaker scales with a `BoxingViewportAdapter`. Convert it to a 320×180 virtual resolution with the `VirtualScreen` class, and compare the two in a window that isn't a multiple of 960×540.
 2. Add an option that switches between integer and fractional scaling with the I key.
-3. Add the `LightMap` to a scene: make a light follow the mouse (converted with `WindowToGame`), and let the left button place permanent coloured lights.
+3. Add the `LightMap` to a level: make a light follow the mouse (converted with `WindowToGame`), and let the left button place permanent coloured lights.
 4. Make the ambient light cycle between day and night over one minute.
 5. Make a drawing program: a `PreserveContents` render target that you paint into with the mouse, with a key that saves the picture as a PNG.

@@ -17,8 +17,8 @@ MonoGame's 2D coordinates are measured in pixels from the **top-left corner**. X
 <rect class="box" x="60" y="40" width="560" height="250" rx="4"/>
 <path class="line hot" d="M60 40 H200" marker-end="url(#wg-arr)"/>
 <path class="line hot" d="M60 40 V150" marker-end="url(#wg-arr)"/>
-<text x="206" y="45" class="mono">+X</text>
-<text x="48" y="172" class="mono">+Y</text>
+<text x="184" y="26" class="mono">+X</text>
+<text x="26" y="152" class="mono">+Y</text>
 <circle cx="60" cy="40" r="5" class="fill-cf"/>
 <text x="20" y="28" class="mono">(0, 0)</text>
 <path class="line dash" d="M60 130 H330 M330 40 V130"/>
@@ -118,7 +118,12 @@ Your design resolution and the player's window will rarely match. There are thre
 2. **Scale everything.** Draw at your design resolution, then scale the result up to fit the window, adding black bars (**letterboxing**) when the shapes don't match. This is the standard choice for 2D games, and it's what this guide's projects do.
 3. **Show more.** Keep things the same size on screen and let bigger windows show more of the world, while the UI anchors to the window's edges. Common in strategy games and 3D games.
 
-Strategy 2 is easiest with a **render target**: you draw the whole game into an off-screen image at the design resolution, then draw that image scaled onto the back buffer. The [render targets chapter](render-targets.html) builds a reusable version step by step, including converting mouse positions back to game coordinates.
+There are two good ways to do strategy 2:
+
+- **A matrix that scales everything you draw.** MonoGame.Extended's `BoxingViewportAdapter` calculates it for you and adds the bars. That's a few lines of code, and [Brick Breaker](project-brick-breaker.html#a-window-of-any-size) and [Neon Swarm](neon-swarm-1.html) both do it. The [Camera](camera.html#one-view-for-every-window-size) chapter explains how it works.
+- **A render target.** You draw the whole game into an off-screen image at the design resolution, then draw that image scaled onto the back buffer. This is the way for pixel art that has to stay on its pixel grid, because the image is finished before it's scaled. The [Render targets](render-targets.html) chapter builds a reusable version step by step.
+
+Both can also convert mouse positions back to game coordinates.
 
 ## Other window options
 

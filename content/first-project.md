@@ -176,6 +176,72 @@ What changed:
 > [!TIP]
 > MonoGame's `Color` has more than 140 named colours, such as `Color.Tomato`, `Color.MediumSeaGreen` and `Color.Gold`. Type `Color.` in your editor to browse them, or build your own with `new Color(255, 99, 71)` (red, green, blue from 0 to 255).
 
+## Adding files and using lines {#adding-files}
+
+So far, everything was in `Game1.cs`. Soon you'll write classes of your own, each in its own file in `Source/`. When a chapter shows you a class under the name `Hero.cs`, create a file with that name and put three things into it:
+
+```csharp file="snippets/first-project/Hero.cs" region="NewFile" title="Source/Hero.cs"
+```
+
+The **`using` lines** tell C# in which namespaces it finds the names in a file: `Vector2`, for example, is in `Microsoft.Xna.Framework`. To keep the code blocks short, this guide leaves them out. But when a block needs one that your file doesn't have yet, you'll see it in a small row above the code:
+
+```csharp file="snippets/first-project/Hero.cs" region="NeedsUsing" title="Game1.cs"
+```
+
+Many blocks show only a few fields or methods, like this one. They go inside the class that belongs to the file named above the block, here `Game1`. If your class already has a method with the same name, such as `Update`, the new one replaces it, or you add the new lines to yours.
+
+Forgetting a `using` line is the most common mistake when you follow a tutorial. The build then complains about a name that you can plainly see in the guide. The third message is about a method that a library adds to MonoGame's own classes:
+
+```text
+error CS0246: The type or namespace name 'Random' could not be found (are you missing a using directive or an assembly reference?)
+error CS0103: The name 'MathF' does not exist in the current context
+error CS1061: 'SpriteBatch' does not contain a definition for 'FillRectangle' and no accessible extension method 'FillRectangle' accepting a first argument of type 'SpriteBatch' could be found (are you missing a using directive or an assembly reference?)
+```
+
+Your editor can add the line for you. Put the cursor on the name with the red underline, press <kbd>Ctrl</kbd>+<kbd>.</kbd> (<kbd>Cmd</kbd>+<kbd>.</kbd> on a Mac) in VS Code or Visual Studio, or <kbd>Alt</kbd>+<kbd>Enter</kbd> in Rider, and choose the `using` line from the list. If it isn't offered, the name comes from a library that this project doesn't have yet.
+
+> [!TIP]
+> Give every file the same `namespace` line. If your editor puts in a longer one, such as `HelloMonoGame.Source.World`, shorten it. Otherwise your classes need `using` lines for each other too.
+
+## Adding a library
+
+MonoGame gives you the building blocks: drawing, sound, input and content. It leaves cameras, maps, menus and the like to you. Most developers don't write all of that themselves. The community has built good, free libraries for it, and this guide uses the popular ones:
+
+| Library | What this guide uses it for |
+|---|---|
+| [MonoGame.Extended](https://www.monogameextended.net/) | [Animated sprites and tweens](animation.html), [cameras](camera.html), [tilemaps](tilemaps.html), [particles](particles.html), [screens](architecture.html) |
+| [MonoGame.Aseprite](https://monogameaseprite.net/) | [Animations](animation.html#animations-from-aseprite) made in the Aseprite editor |
+| [FontStashSharp](https://fontstashsharp.github.io/FontStashSharp/) | [Text](text.html) in any size |
+| [Apos.Input](https://apostolique.github.io/Apos.Input/) | [Key presses, gamepads and rebinding](input.html) |
+| [Gum](https://docs.flatredball.com/gum) | [Menus and other interfaces](ui.html) |
+
+You don't need any of them yet. When a chapter asks for one, this is how to add it.
+
+Libraries come from [NuGet](https://www.nuget.org/), .NET's package library. Run this in the folder with the `.sln` file:
+
+```bash
+dotnet add Platforms/DesktopGL package MonoGame.Extended --version {{lib:MonoGame.Extended}}
+dotnet add Platforms/DesktopVK package MonoGame.Extended --version {{lib:MonoGame.Extended}}
+```
+
+Each command adds a line like `<PackageReference Include="MonoGame.Extended" Version="{{lib:MonoGame.Extended}}" />` to one project file. You need one command per platform, because each platform project compiles the shared `Source/` folder for itself. If you forget one, that platform stops compiling with "The type or namespace name … could not be found". Visual Studio and Rider have package managers that do the same job with a few clicks.
+
+> [!TIP]
+> Tired of adding every library twice? Create a file called `Directory.Build.props` in the `Platforms` folder and list the libraries there. .NET includes it in every project below that folder, so both platforms get them, always in the same version. This is what the guide's own games do:
+>
+> ```xml title="Platforms/Directory.Build.props"
+> <Project>
+>   <ItemGroup>
+>     <PackageReference Include="MonoGame.Extended" Version="{{lib:MonoGame.Extended}}" />
+>     <PackageReference Include="Apos.Input" Version="{{lib:Apos.Input}}" />
+>   </ItemGroup>
+> </Project>
+> ```
+
+A few libraries also have a part that prepares files for your game, with a name that ends in `.Content.Pipeline`. That part goes into the content project instead: `dotnet add Content package …`. The chapters say so when you need one.
+
+The guide shows library versions that were tested together in December 2026. Newer ones usually work too, but if something behaves differently, compare your versions first. [Libraries, tools and resources](ecosystem.html) lists many more libraries and explains how to judge one.
+
 ## The classic templates
 
 You'll find many tutorials, including a lot of good older ones, that use **single-project templates** such as `mgdesktopgl` and `mgwindowsdx`. Those templates still ship with MonoGame 3.8.6:
@@ -201,10 +267,11 @@ MonoGame also ships **2D starter kits**: `mg2dstartkit` (a small complete game, 
 
 | Symptom | Likely cause and fix |
 |---|---|
+| `error CS0246`, `CS0103` or `CS1061`: a name could not be found, or doesn't exist | A `using` line is missing, or a library. See [Adding files and using lines](#adding-files). |
 | `Couldn't find a project to run` | You ran `dotnet run` in the solution folder. Add `--project Platforms/DesktopGL`. |
 | Errors about the content builder or `project.assets.json` | Build the whole solution once with `dotnet build` in the solution folder, then run the platform again. |
 | DesktopVK exits at once, or reports that it can't create a Vulkan instance or device | Your graphics driver doesn't support Vulkan, or its Vulkan driver isn't installed. Update or install the driver, or use DesktopGL. |
-| `warning NU1903` about YamlDotNet 16.3.0 | YamlDotNet is a library that MonoGame's content builder depends on. Since December 2026, NuGet warns that a specially crafted YAML file can crash a program that reads it with this version. The content builder only runs on your computer, on your own files, and your game doesn't include it, so you can ignore the warning. To hide it, add `<ItemGroup><NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" /></ItemGroup>` to `Content/Content.csproj`, as the guide's two games do. It goes away by itself once MonoGame depends on version 18.1.2 or later. |
+| `warning NU1903` about YamlDotNet 16.3.0 | YamlDotNet is a library that MonoGame's content builder depends on. Since December 2026, NuGet warns that a specially crafted YAML file can crash a program that reads it with this version. The content builder only runs on your computer, on your own files, and your game doesn't include it, so you can ignore the warning. To hide it, add `<ItemGroup><NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" /></ItemGroup>` to `Content/Content.csproj`, as the guide's games do. It goes away by itself once MonoGame depends on version 18.1.2 or later. |
 | A black or white window that never turns blue | Usually an outdated graphics driver. Update it and try the other back end. |
 | macOS refuses to open the game | Run it from the terminal with `dotnet run` during development. Distributing games to other Macs needs signing; see [Publishing](publishing.html). |
 

@@ -1,7 +1,7 @@
 ---
 title: Publishing
 nav: Publishing
-description: Getting a finished game to players on Windows, macOS and Linux. Self-contained publishing, a tested packaging script, Mac application bundles and their traps, Native AOT, icons and names, the warnings players see for unsigned games, itch.io with butler, Steam, and a release checklist.
+description: Getting a finished game to players on Windows, macOS and Linux. Self-contained publishing, a tested packaging script and the community's packaging tools, Mac application bundles and their traps, Native AOT, icons and names, the warnings players see for unsigned games, itch.io with butler, Steam with achievements, and a release checklist.
 level: intermediate
 ---
 
@@ -31,9 +31,11 @@ dotnet publish Platforms/DesktopGL -c Release -r win-x64 --self-contained -p:Pub
 | `osx-arm64` | Macs with Apple Silicon (M1 and later) |
 | `osx-x64` | Older Macs with Intel processors |
 
+Run `dotnet build` once before you publish for the first time. Otherwise, the content project's packages are missing, and publishing stops with `NETSDK1004`.
+
 You can publish for every system from any system: I published all four main targets from Linux, in about 10 seconds each. The ARM targets for Windows and Linux published too, with ARM versions of MonoGame's native libraries.
 
-The result lands in `Platforms/DesktopGL/bin/Release/net10.0/<runtime identifier>/publish/`. For Brick Breaker, each publish folder held 211 files and 84 to 92 MB: the game, MonoGame, the .NET runtime, the native SDL and OpenAL libraries, and the `Content` folder. Packed into archives, they were 35 to 37 MB.
+The result lands in `Platforms/DesktopGL/bin/Release/net10.0/<runtime identifier>/publish/`. For Brick Breaker, each publish folder held 218 files and 84 to 93 MB: the game, MonoGame, the other libraries, the .NET runtime, the native SDL and OpenAL libraries, and the `Content` folder. Packed into archives, they were 35 to 37 MB.
 
 Test the publish folder, not just `dotnet run`: start the game from the folder, and from somewhere else too. I started the Linux build from the root folder of the drive, as a file manager might, and it found its content, because MonoGame looks for `Content` next to the game's files, not in the current folder.
 
@@ -42,7 +44,7 @@ Test the publish folder, not just `dotnet run`: start the game from the folder, 
 
 ### Native AOT
 
-**Native AOT** compiles the whole game to native machine code ahead of time, instead of shipping the .NET runtime to compile it while the game runs. The game starts faster, and the files are much smaller. Brick Breaker worked with it unchanged: its Linux build was a 5.4 MB executable, plus SDL, OpenAL and the content, about 10 MB in all instead of 86. It started, loaded its content and ran.
+**Native AOT** compiles the whole game to native machine code ahead of time, instead of shipping the .NET runtime to compile it while the game runs. The game starts faster, and the files are much smaller. Brick Breaker's Linux build was a 6 MB executable, plus SDL, OpenAL and the content, about 11 MB in all instead of 87. Neon Swarm, with more libraries, was 36 MB instead of 96. Commercial games do this too: *Boo! Greedy Kid* is published this way for all three systems, and [its source code is public](projects-to-explore.html#games-with-source-code).
 
 Set it in the platform project file, not on the command line:
 
@@ -55,10 +57,40 @@ Set it in the platform project file, not on the command line:
 When I passed `-p:PublishAot=true` to `dotnet publish` instead, the setting also reached the Content Builder project, which then couldn't run, and the build failed with `exited with code 127`. Other things to know:
 
 - Native AOT can't build for a different operating system, so building for all three needs Windows, macOS and Linux, or virtual machines or a build service with them. It also needs a native toolchain: `clang` and zlib's development files on Linux, Xcode's command-line tools on macOS, and Visual Studio's C++ tools on Windows.
-- It also writes a large `.dbg` file of debugging symbols (10 MB here). Keep it to read crash logs, but don't ship it.
+- It also writes a large `.dbg` file of debugging symbols (12 MB for Brick Breaker). Keep it to read crash logs, but don't ship it.
 - Code that relies on runtime reflection can break: `XmlSerializer`, loading assemblies while the game runs, and code generated at run time. JSON with [source generation](saving.html#json-with-source-generation) works.
 - [Custom content readers](content-extensions.html#when-the-reader-cant-be-found) may need registering with `ContentTypeReaderManager.AddTypeCreator`.
 - MonoGame's documentation says WindowsDX doesn't support Native AOT or trimming, because it uses Windows Forms.
+
+#### Libraries under Native AOT {#aot-libraries}
+
+The compiler leaves out everything that it can't see being used. That's why the files are so small, and it's also what breaks libraries that look for their own parts by name. While publishing, it warns about them: `IL2104: Assembly 'MonoGame.Extended' produced trim warnings`. Such a library can still work, but test everything it does in your game. I published all three of this guide's games this way, and each of them needed a small change:
+
+**MonoGame.Extended's tweens.** Brick Breaker started, and crashed when the first tween began, with `MissingMethodException: No parameterless constructor defined for type 'MonoGame.Extended.Tweening.LinearTween…'`. One attribute on the game's constructor fixed it. Add a line for each type that you tween, such as `LinearTween<Vector2>` or `ColorTween`:
+
+```csharp file="snippets/publishing/Aot.cs" region="Tweens" title="Game1.cs"
+```
+
+**KernSmith, which makes [Gum](ui.html)'s fonts.** Neon Swarm ran, but all of its menus used Gum's built-in font, and the console said `Rasterizer backend 'FreeType' is not registered`. The part that draws the letters was missing. This keeps it, in the platform project file:
+
+```xml
+<ItemGroup>
+  <TrimmerRootAssembly Include="KernSmith.Rasterizers.FreeType" />
+</ItemGroup>
+```
+
+**Tiled maps and Aseprite files.** Little Blue Hood stopped while loading, with `Could not find ContentTypeReader Type` and the name `MonoGame.Extended.Tilemaps.Content.TilemapReader`. A built `.xnb` file only contains the *name* of the class that can read it, so the compiler doesn't notice that the game needs that class. Keep both libraries whole:
+
+```xml
+<ItemGroup>
+  <TrimmerRootAssembly Include="MonoGame.Extended" />
+  <TrimmerRootAssembly Include="MonoGame.Aseprite" />
+</ItemGroup>
+```
+
+That made the executable 4 MB bigger, 35 instead of 31. (Little Blue Hood also needs the KernSmith line from above.)
+
+With these changes, the games ran as they do without Native AOT. Particles, collisions, screens, input and FontStashSharp's text needed nothing.
 
 Consoles require AOT compilation, so a game that works with Native AOT is well prepared for [console ports](mobile-console-web.html).
 
@@ -99,6 +131,22 @@ Each archive contains a single folder or application, so unpacking it doesn't sc
 
 On Windows, you can publish the Windows build with the same `dotnet publish` command and make the `.zip` with PowerShell's `Compress-Archive`.
 
+### Tools that do this for you {#packaging-tools}
+
+MonoGame's [official tutorial](https://docs.monogame.net/articles/tutorials/building_2d_games/25_packaging_game/) recommends two community tools for packaging. Both run on Windows, macOS and Linux, and install with one command. I didn't run them for this guide, so this is what their documentation says:
+
+| | [GameBundle](https://github.com/Ellpeck/GameBundle) | [MonoPack](https://github.com/shyfox-studio/monopack) |
+|---|---|---|
+| Install | `dotnet tool install --global GameBundle` | `dotnet tool install MonoPack` |
+| Windows, Linux and both kinds of Mac at once | `gamebundle -wlmM --mg` (`-m` is for Intel, `-M` for Apple Silicon) | `monopack -rids win-x64,linux-x64,osx-x64,osx-arm64` |
+| Archives | With `-z` | Always |
+| Mac application | With `-b` | Always. It needs an `Info.plist` and an `Icon.icns` file. |
+| Its speciality | Moves most libraries into a `Lib` folder, so that players see a tidy game folder | One application for both kinds of Mac, with `--macos-universal` |
+
+Run them in the folder of the platform project, or name the project with `-s` (GameBundle) or `-p` (MonoPack). GameBundle's `--mg` option is made for DesktopGL: it leaves MonoGame's native libraries where the game can find them. MonoPack also wants to know the name of your game's program with `-e`, because the template's project files are called something else, such as `BrickBreaker.DesktopGL.csproj`.
+
+Whichever way you choose, unpack the result and start it before you upload it.
+
 ## Mac application bundles
 
 On a Mac, a game is an **application bundle**: a folder whose name ends in `.app`, which Finder shows as a single icon. The script builds this layout:
@@ -123,7 +171,7 @@ Brick Breaker.app/
 
 The script makes a separate application for each kind of Mac. MonoGame's documentation instead makes one **universal** application: it combines the two executables into one with Apple's `lipo` tool and copies everything else from the Intel build. When I published Brick Breaker for both kinds of Mac, only MonoGame's SDL and OpenAL libraries contained both architectures. The .NET runtime's own libraries, such as `libhostfxr.dylib` and `libcoreclr.dylib`, were built for one architecture each, and 172 of the framework's `.dll` files differed between the two builds. A program running natively on Apple Silicon can't load libraries built only for Intel, so combining only the executable isn't enough.
 
-Separate builds are simple and reliable: name them clearly, and players download the one for their Mac (Apple menu, About This Mac shows the chip). Apple has said that macOS 26 is the last version for Intel Macs, so for a new game, an Apple Silicon build alone may be enough. If you want a single universal application, [MonoPack](https://github.com/shyfox-studio/monopack), a community packaging tool for MonoGame games, says it makes them; I couldn't test it here.
+Separate builds are simple and reliable: name them clearly, and players download the one for their Mac (Apple menu, About This Mac shows the chip). Apple has said that macOS 26 is the last version for Intel Macs, so for a new game, an Apple Silicon build alone may be enough. If you want a single universal application, [MonoPack](#packaging-tools) can make one. According to its documentation, it combines the files with `lipo` on a Mac. On Windows and Linux, it puts both builds into the application, with a script that starts the right one.
 
 ### Signing and Gatekeeper
 
@@ -179,6 +227,8 @@ butler push "dist/mac-x64" yourname/brick-breaker:mac-x64 --userversion 1.0
 
 Players can download the archives from the page, or install and update the game with the itch.io app.
 
+If you offer the game on your own website instead, nobody updates it for your players. [Velopack](https://velopack.io/) is a popular library for that: it makes installers, and lets the game look for a new version, download it and restart.
+
 ## Steam
 
 Selling on Steam goes through **Steam Direct**, on [Steamworks](https://partner.steamgames.com/steamdirect):
@@ -189,12 +239,22 @@ Selling on Steam goes through **Steam Direct**, on [Steamworks](https://partner.
 
 Builds are uploaded with Valve's tools, with a **depot** for each operating system. You upload the same publish folders as above.
 
+### Achievements and other Steam features
+
 To use Steam's features, such as achievements, cloud saves, friends and the overlay, a game calls the **Steamworks API**. Two C# libraries wrap it:
 
-- **Steamworks.NET**, close to Valve's C++ API. Its NuGet package `Steamworks.NET.AnyCPU` (version 2026.165.3) doesn't include Steam's native library; copy it from Valve's Steamworks SDK.
-- **Facepunch.Steamworks**, with a more C#-like design. Its NuGet package, version 2.3.3, dates from 2020, so check its GitHub repository for newer builds.
+- **[Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET)** stays close to Valve's C++ API, so Valve's documentation applies to it directly. For MonoGame, add the package `Steamworks.NET.AnyCPU`. It brings Steam's own native libraries for Windows, Linux and macOS with it.
+- **[Facepunch.Steamworks](https://github.com/Facepunch/Facepunch.Steamworks)** feels more like C#. Its package on NuGet is from 2020, but there are newer versions on its GitHub page.
 
-Both are listed in the [ecosystem](ecosystem.html) chapter.
+This is all it takes for achievements, with Steamworks.NET:
+
+```csharp file="snippets/publishing/Steam.cs" region="Steam" title="Steam.cs"
+```
+
+Call `Steam.Start()` in `Program.cs` before you create the game, `Steam.Update()` in every `Update`, and `Steam.Stop()` after `game.Run()`. Then `Steam.Unlock("FIRST_WIN")` gives the player the achievement that has this name on the Steamworks website.
+
+- While you develop, Steam doesn't know which game it's talking to. Put a text file called `steam_appid.txt` next to the game's program, with only your game's app ID in it. Valve's documentation uses 480 as the example, the ID of its own sample game. Don't ship this file.
+- Always handle the case that Steam isn't there. I could only test this class without Steam, and that's how it should be: it printed the reason, and the program went on.
 
 The **Steam Deck** runs Linux builds directly, and Windows builds through Valve's Proton compatibility layer. Full gamepad support matters most there: every menu has to work without a mouse or keyboard, as described in [Input](input.html#gamepads) and [UI](ui.html).
 

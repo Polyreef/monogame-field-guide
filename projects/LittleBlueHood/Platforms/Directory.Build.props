@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Extended" Version="6.1.1" />
+    <PackageReference Include="MonoGame.Aseprite" Version="6.4.1" />
+    <PackageReference Include="Apos.Input" Version="3.2.2" />
+    <PackageReference Include="Gum.MonoGame" Version="2026.12.2.1" />
+    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.2.1" />
+  </ItemGroup>
+</Project>

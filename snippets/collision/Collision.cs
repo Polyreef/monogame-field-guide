@@ -1,11 +1,11 @@
 // Code for the collision chapter.
-using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
 
 namespace CollisionChapter;
 
+// [snippet:Player]
 public class Player
 {
     public Vector2 Position;
@@ -19,7 +19,6 @@ public class Player
         new Rectangle((int)Position.X + 3, (int)Position.Y + 2, 10, 14);
     // [/snippet:Hitbox]
 
-    // [snippet:MoveAndCollide]
     /// <summary>
     /// Moves by Velocity * dt, stopping at solid rectangles. X and Y are handled
     /// separately, so the player slides along walls and lands on floors.
@@ -64,8 +63,8 @@ public class Player
                 OnGround = true;
         }
     }
-    // [/snippet:MoveAndCollide]
 }
+// [/snippet:Player]
 
 public static class Shapes
 {
@@ -79,202 +78,61 @@ public static class Shapes
         // [/snippet:Rectangles]
     }
 
-    // [snippet:Circles]
-    public static bool CirclesOverlap(Vector2 centerA, float radiusA,
-        Vector2 centerB, float radiusB)
+    public static void Kinds(Vector2 player, Vector2 ball, Vector2 ship, float shipAngle,
+        Vector2 hilt, Vector2 tip, Vector2 mouse)
     {
-        float radii = radiusA + radiusB;
-        return Vector2.DistanceSquared(centerA, centerB) < radii * radii;
-    }
-    // [/snippet:Circles]
+        // [snippet:Kinds]
+        // A box, from its top-left corner and its size.
+        var body = BoundingBox2D.CreateFromPositionAndSize(player, new Vector2(10, 14));
+        // A circle, from its centre and radius.
+        var circle = new BoundingCircle2D(ball, 8f);
+        // A rotated box: centre, angle, and half of its width and height.
+        var hull = OrientedBoundingBox2D.CreateFromRotation(ship, shipAngle,
+            new Vector2(20, 8));
+        // A capsule is a line with a thickness, such as a sword or a laser beam.
+        var sword = new BoundingCapsule2D(hilt, tip, 3f);
 
-    // [snippet:CircleRect]
-    public static bool CircleIntersectsRectangle(Vector2 center, float radius,
-        Rectangle rect)
-    {
-        // The point of the rectangle closest to the circle's centre...
-        Vector2 closest = new Vector2(
-            MathHelper.Clamp(center.X, rect.Left, rect.Right),
-            MathHelper.Clamp(center.Y, rect.Top, rect.Bottom));
-        // ...is inside the circle if they touch.
-        return Vector2.DistanceSquared(center, closest) < radius * radius;
-    }
-    // [/snippet:CircleRect]
-
-    // [snippet:PushOut]
-    /// <summary>
-    /// The smallest move that separates rectangle a from rectangle b
-    /// (zero if they don't overlap). Add it to a's position.
-    /// </summary>
-    public static Vector2 PushOut(Rectangle a, Rectangle b)
-    {
-        Rectangle overlap = Rectangle.Intersect(a, b);
-        if (overlap.IsEmpty)
-            return Vector2.Zero;
-
-        // Push along the axis where the overlap is smallest, away from b's centre.
-        if (overlap.Width < overlap.Height)
-            return new Vector2(a.Center.X < b.Center.X ? -overlap.Width : overlap.Width, 0);
-        return new Vector2(0, a.Center.Y < b.Center.Y ? -overlap.Height : overlap.Height);
-    }
-    // [/snippet:PushOut]
-}
-
-// [snippet:Box]
-/// <summary>An axis-aligned box with float coordinates, for smooth movement.</summary>
-public readonly struct Box
-{
-    public readonly Vector2 Min, Max;
-
-    public Box(Vector2 position, Vector2 size)
-    {
-        Min = position;
-        Max = position + size;
+        bool hurt = sword.Intersects(body);
+        bool crashed = hull.Intersects(circle);
+        bool mouseOver = hull.Contains(mouse) == ContainmentType.Contains;
+        // [/snippet:Kinds]
     }
 
-    public Vector2 Center => (Min + Max) / 2f;
-    public Vector2 Size => Max - Min;
-
-    // Strict < and >: boxes that only touch edges don't count as overlapping.
-    public bool Intersects(Box other) =>
-        Min.X < other.Max.X && Max.X > other.Min.X &&
-        Min.Y < other.Max.Y && Max.Y > other.Min.Y;
-}
-// [/snippet:Box]
-
-// [snippet:Layers]
-[Flags]
-public enum Layer
-{
-    None = 0,
-    Player = 1 << 0,
-    Enemy = 1 << 1,
-    PlayerBullet = 1 << 2,
-    EnemyBullet = 1 << 3,
-    Wall = 1 << 4,
-    Pickup = 1 << 5,
-}
-
-public class Collider
-{
-    public Layer Layer;             // what this object is
-    public Layer CollidesWith;      // what it reacts to
-    public Rectangle Bounds;
-
-    public bool CanHit(Collider other) => (CollidesWith & other.Layer) != 0;
-}
-
-public static class LayerSetup
-{
-    public static void Example()
+    public static void PushOut(ref Vector2 position, BoundingBox2D player,
+        BoundingBox2D crate)
     {
-        var bullet = new Collider
-        {
-            Layer = Layer.PlayerBullet,
-            CollidesWith = Layer.Enemy | Layer.Wall,
-        };
-        var enemy = new Collider
-        {
-            Layer = Layer.Enemy,
-            CollidesWith = Layer.Player | Layer.PlayerBullet,
-        };
-        // Player bullets hit enemies and walls, but never the player or other bullets.
+        // [snippet:PushOut]
+        if (player.TryGetCollision(crate, out CollisionResult2D hit))
+            position += hit.MinimumTranslationVector;
+        // [/snippet:PushOut]
     }
 }
-// [/snippet:Layers]
 
-// [snippet:SpatialHash]
-/// <summary>
-/// Sorts objects into a grid of cells, so you only test objects that share a cell
-/// instead of every pair. Clear and re-insert every frame for moving objects.
-/// </summary>
-public class SpatialHash<T>
-{
-    private readonly int _cellSize;
-    private readonly Dictionary<Point, List<T>> _cells = new();
-    // reused: no garbage per frame
-    private readonly Stack<List<T>> _spareLists = new();
-    private readonly HashSet<T> _seen = new();
-
-    public SpatialHash(int cellSize) => _cellSize = cellSize;
-
-    public void Clear()
-    {
-        foreach (List<T> list in _cells.Values)
-        {
-            list.Clear();
-            _spareLists.Push(list);
-        }
-        _cells.Clear();
-    }
-
-    public void Insert(T item, Rectangle bounds)
-    {
-        var (left, top, right, bottom) = CellRange(bounds);
-        for (int y = top; y <= bottom; y++)
-        {
-            for (int x = left; x <= right; x++)
-            {
-                var cell = new Point(x, y);
-                if (!_cells.TryGetValue(cell, out List<T> list))
-                {
-                    list = _spareLists.Count > 0 ? _spareLists.Pop() : new List<T>();
-                    _cells[cell] = list;
-                }
-                list.Add(item);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Adds the items in every cell 'area' touches to 'results', once each.
-    /// </summary>
-    public void Query(Rectangle area, List<T> results)
-    {
-        _seen.Clear();
-        var (left, top, right, bottom) = CellRange(area);
-        for (int y = top; y <= bottom; y++)
-            for (int x = left; x <= right; x++)
-                if (_cells.TryGetValue(new Point(x, y), out List<T> list))
-                    foreach (T item in list)
-                        if (_seen.Add(item))
-                            results.Add(item);
-    }
-
-    private (int left, int top, int right, int bottom) CellRange(Rectangle r) =>
-        (FloorDiv(r.Left), FloorDiv(r.Top),
-         FloorDiv(r.Right - 1), FloorDiv(r.Bottom - 1));
-
-    // Division that rounds down for negative numbers too: cell -1, not 0, for x = -1.
-    private int FloorDiv(int value) => (int)MathF.Floor(value / (float)_cellSize);
-}
-// [/snippet:SpatialHash]
-
-public class Bullets
+public class FastBullet
 {
     public Vector2 Position, Velocity;
 
-    public bool Substeps(float dt, IReadOnlyList<Rectangle> walls)
+    // [snippet:Sweep]
+    /// <summary>Moves the bullet, or stops it at the first wall it hits.</summary>
+    public bool MoveOrHit(float dt, IReadOnlyList<BoundingBox2D> walls)
     {
-        // [snippet:Substeps]
-        // A fast bullet can jump over a thin wall in one frame ("tunnelling").
-        // Move it in steps no longer than its own size, checking each step.
-        const float BulletSize = 4f;
-        Vector2 move = Velocity * dt;
-        int steps = Math.Max(1, (int)MathF.Ceiling(move.Length() / BulletSize));
-        Vector2 step = move / steps;
+        // Everything the bullet passes in this frame is on this line.
+        var path = new LineSegment2D(Position, Position + Velocity * dt);
 
-        for (int i = 0; i < steps; i++)
+        float nearest = 1f;                    // 0 is the line's start, 1 its end
+        bool hit = false;
+        foreach (BoundingBox2D wall in walls)
         {
-            Position += step;
-            var box = new Rectangle((int)Position.X, (int)Position.Y, 4, 4);
-            foreach (Rectangle wall in walls)
-                if (box.Intersects(wall))
-                    return true;          // hit: stop here
+            if (path.Intersects(wall, out float? enter, out _) && enter <= nearest)
+            {
+                nearest = enter.Value;
+                hit = true;
+            }
         }
-        return false;
-        // [/snippet:Substeps]
+        Position = path.GetPoint(nearest);
+        return hit;
     }
+    // [/snippet:Sweep]
 }
 
 public static class PixelPerfect

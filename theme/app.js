@@ -42,8 +42,9 @@
   document.addEventListener("click", async (e) => {
     const btn = e.target.closest(".copy");
     if (!btn) return;
-    const code = btn.closest(".code").querySelector("pre code");
-    const text = code.innerText.replace(/\n$/, "");
+    const usings = btn.closest(".code-usings");           // the row of using lines has a button of its own
+    const code = usings ? usings.querySelector(".lines") : btn.closest(".code").querySelector("pre code");
+    const text = usings ? [...code.children].map((line) => line.textContent).join("\n") : code.innerText.replace(/\n$/, "");
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
     if (!ok) {

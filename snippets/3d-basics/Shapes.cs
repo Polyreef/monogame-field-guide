@@ -4,11 +4,11 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Basics3D;
 
+// [snippet:Cube]
 public static class Shapes
 {
-    // [snippet:Cube]
-    /// <summary>A cube from -0.5 to 0.5 on every axis. Each face has its own
-    /// four corners, so that each can have its own normal and texture corners.</summary>
+    /// <summary>A cube from -0.5 to 0.5 on every axis. Each face has its own four
+    /// corners, so that each can have its own normal and texture corners.</summary>
     public static (VertexPositionNormalTexture[] Vertices, short[] Indices) Cube()
     {
         var vertices = new List<VertexPositionNormalTexture>();
@@ -60,4 +60,6 @@ public static class Shapes
         return new[] { topLeft, topRight, bottomRight, topLeft, bottomRight, bottomLeft };
     }
     // [/snippet:Ground]
+// [snippet:Cube]
 }
+// [/snippet:Cube]

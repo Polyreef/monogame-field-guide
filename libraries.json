@@ -1,0 +1,20 @@
+{
+  "MonoGame.Extended": "6.1.1",
+  "MonoGame.Extended.Content.Pipeline": "6.1.1",
+  "MonoGame.Aseprite": "6.4.1",
+  "MonoGame.Aseprite.Content.Pipeline": "6.4.1",
+  "Gum.MonoGame": "2026.12.2.1",
+  "KernSmith.MonoGameGum": "2026.12.2.1",
+  "FontStashSharp.MonoGame": "1.6.2",
+  "Apos.Input": "3.2.2",
+  "Apos.Shapes": "0.11.1",
+  "Aether.Physics2D.MG": "2.2.0",
+  "Aether.Physics2D.Diagnostics.MG": "2.2.0",
+  "ImGui.NET": "1.91.6.1",
+  "Arch": "3.2.0",
+  "Friflo.Engine.ECS": "3.6.0",
+  "LiteNetLib": "2.1.5",
+  "xunit": "2.9.3",
+  "Steamworks.NET.AnyCPU": "2026.165.3",
+  "Velopack": "1.2.161"
+}

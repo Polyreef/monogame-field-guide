@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -65,22 +66,18 @@ public partial class Game1 : Game
             ["blend"] = (1200, 320, Blend),
             ["atlas"] = (900, 260, Atlas),
             ["run-cycle"] = (900, 260, RunCycle),
-            ["text-effects"] = (1100, 330, TextEffects),
             ["lighting"] = (1040, 470, Lighting),
             ["tileset"] = (700, 260, Tileset),
-            ["particles"] = (1050, 250, ParticlePresets),
-            ["ui"] = (1310, 380, UiScene),
             ["feel"] = (1100, 240, FeelScene),
             ["shaders"] = (1100, 250, ShaderGallery),
             ["crt"] = (1310, 380, ShaderCrt),
             ["3d-triangle"] = (480, 300, ThreeDTriangle),
             ["3d-crates"] = (900, 460, ThreeDCrates),
             ["3d-models"] = (900, 460, ThreeDModels),
-            ["tile-collision"] = (960, 528, TileCollision),
             ["touch-controls"] = (960, 540, TouchControls),
         };
         if (!scenes.TryGetValue(_scene, out var s))
-            throw new ArgumentException($"Unknown scene '{_scene}'. Known: {string.Join(", ", scenes.Keys)}");
+            throw new ArgumentException($"Unknown scene '{_scene}'. Known: {string.Join(", ", scenes.Keys.Concat(Pictures.Names))}");
 
         bool defer = Environment.GetEnvironmentVariable("MG_DEFER") == "1";
         if (_rt == null)

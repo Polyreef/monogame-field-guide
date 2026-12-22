@@ -1,92 +1,60 @@
-// Easing functions, tweens and procedural animation for the animation chapter.
+// Easing, tweens and procedural animation for the animation chapter.
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
+using MonoGame.Extended.Tweening;
 
 namespace Animation;
 
-// [snippet:Easing]
-/// <summary>Easing functions: map progress t (0 to 1) to an eased value (0 to 1).</summary>
-public static class Easing
+// [snippet:Title]
+/// <summary>The title of the game, which slides in and then fades out.</summary>
+public class Title
 {
-    public static float Linear(float t) => t;
-    public static float QuadIn(float t) => t * t;
-    public static float QuadOut(float t) => 1f - (1f - t) * (1f - t);
-    public static float QuadInOut(float t) =>
-        t < 0.5f ? 2f * t * t : 1f - MathF.Pow(-2f * t + 2f, 2f) / 2f;
-    public static float CubicOut(float t) => 1f - MathF.Pow(1f - t, 3f);
-    public static float SineInOut(float t) => -(MathF.Cos(MathF.PI * t) - 1f) / 2f;
-
-    public static float BackOut(float t)   // overshoots, then settles
-    {
-        const float c1 = 1.70158f, c3 = c1 + 1f;
-        return 1f + c3 * MathF.Pow(t - 1f, 3f) + c1 * MathF.Pow(t - 1f, 2f);
-    }
-
-    public static float ElasticOut(float t)
-    {
-        if (t <= 0f) return 0f;
-        if (t >= 1f) return 1f;
-        float decay = MathF.Pow(2f, -10f * t);
-        return decay * MathF.Sin((t * 10f - 0.75f) * (2f * MathF.PI / 3f)) + 1f;
-    }
-
-    public static float BounceOut(float t)
-    {
-        const float n1 = 7.5625f, d1 = 2.75f;
-        if (t < 1f / d1) return n1 * t * t;
-        if (t < 2f / d1) return n1 * (t -= 1.5f / d1) * t + 0.75f;
-        if (t < 2.5f / d1) return n1 * (t -= 2.25f / d1) * t + 0.9375f;
-        return n1 * (t -= 2.625f / d1) * t + 0.984375f;
-    }
+    // Public, because the tweener looks them up by name.
+    public Vector2 Position = new Vector2(400f, -100f);
+    public float Opacity = 1f;
 }
-// [/snippet:Easing]
+// [/snippet:Title]
 
-// [snippet:Tween]
-/// <summary>Animates one float from a start value to an end value over time.</summary>
-public class Tween
+public class TweenGame : Game
 {
-    private readonly float _from, _to, _duration;
-    private readonly Func<float, float> _ease;
-    private float _elapsed;
+    private SpriteBatch _spriteBatch;
+    private SpriteFont _font;
 
-    public float Value { get; private set; }
-    public bool IsDone => _elapsed >= _duration;
-
-    public Tween(float from, float to, float duration, Func<float, float> ease = null)
-    {
-        _from = from;
-        _to = to;
-        _duration = duration;
-        _ease = ease ?? Easing.Linear;
-        Value = from;
-    }
-
-    public void Update(float dt)
-    {
-        _elapsed = MathF.Min(_elapsed + dt, _duration);
-        float t = _duration > 0f ? _elapsed / _duration : 1f;
-        Value = MathHelper.Lerp(_from, _to, _ease(t));
-    }
-}
-// [/snippet:Tween]
-
-public class TweenExamples
-{
     // [snippet:TweenUse]
-    private Tween _titleSlide = new Tween(-200f, 120f, 0.8f, Easing.BackOut);
-    private Tween _fadeOut;
+    private readonly Tweener _tweener = new();
+    private readonly Title _title = new();
 
-    public void StartFade() => _fadeOut = new Tween(1f, 0f, 0.5f, Easing.QuadIn);
-
-    public void Update(GameTime gameTime)
+    protected override void Initialize()
     {
-        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        _titleSlide.Update(dt);
-        _fadeOut?.Update(dt);
-        // Draw the title at y = _titleSlide.Value, tinted Color.White * (_fadeOut?.Value ?? 1f)
+        base.Initialize();
+
+        _tweener.TweenTo(_title, title => title.Position, new Vector2(400f, 120f),
+                duration: 0.8f)
+            .Easing(EasingFunctions.BackOut);
+
+        _tweener.TweenTo(_title, title => title.Opacity, 0f, duration: 0.5f, delay: 2.5f)
+            .OnEnd(_ => StartGame());
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        _tweener.Update(gameTime.GetElapsedSeconds());    // moves every tween along
+        base.Update(gameTime);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        GraphicsDevice.Clear(Color.Black);
+        _spriteBatch.Begin();
+        _spriteBatch.DrawString(_font, "GET READY", _title.Position,
+            Color.White * _title.Opacity);
+        _spriteBatch.End();
     }
     // [/snippet:TweenUse]
+
+    private void StartGame() { }
 
     public static void Lerps(Vector2 start, Vector2 end, float t)
     {
@@ -98,6 +66,21 @@ public class TweenExamples
         // [/snippet:Lerp]
     }
 
+    // [snippet:Easing]
+    public static float QuadraticOut(float t) => 1f - (1f - t) * (1f - t);
+
+    public static float EasedX(float elapsed)
+    {
+        float t = MathHelper.Clamp(elapsed / 0.5f, 0f, 1f);     // half a second
+        return MathHelper.Lerp(100f, 300f, QuadraticOut(t));    // from 100 to 300
+    }
+    // [/snippet:Easing]
+
+    // [snippet:GentleBack]
+    public static float GentleBackOut(float t) =>       // overshoots by 10%
+        1f + 2.70158f * MathF.Pow(t - 1f, 3f) + 1.70158f * MathF.Pow(t - 1f, 2f);
+    // [/snippet:GentleBack]
+
     // [snippet:Smooth]
     // Smoothly follow a moving target, the same speed at any frame rate.
     // "sharpness" is roughly how many times per second the gap closes by ~63%.
@@ -108,6 +91,13 @@ public class TweenExamples
         return Vector2.Lerp(current, target, blend);
     }
     // [/snippet:Smooth]
+
+    public static void Naive(Vector2 position, Vector2 target)
+    {
+        // [snippet:NaiveLerp]
+        position = Vector2.Lerp(position, target, 0.1f);   // frame-rate dependent!
+        // [/snippet:NaiveLerp]
+    }
 
     public static void Procedural(GameTime gameTime, Vector2 basePosition)
     {

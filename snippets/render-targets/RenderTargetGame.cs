@@ -10,8 +10,6 @@ public class BasicsGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private Texture2D _hero;
-    private RenderTarget2D _canvas;
 
     public BasicsGame()
     {
@@ -20,6 +18,9 @@ public class BasicsGame : Game
     }
 
     // [snippet:Create]
+    private Texture2D _hero;
+    private RenderTarget2D _canvas;
+
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);

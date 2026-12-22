@@ -1,3 +1,5 @@
+using System.IO;
+using FontStashSharp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
@@ -8,17 +10,18 @@ namespace NeonSwarm;
 
 // [snippet:Assets]
 /// <summary>
-/// Every asset the game uses, loaded once at startup and shared by all scenes.
+/// Every asset the game uses, loaded once at startup and shared by all screens.
 /// </summary>
 public class Assets
 {
-    public readonly Texture2D Ship, Bullet, Wanderer, Chaser, Splitter;
-    public readonly Texture2D Glow, Particle, Pixel;
-    public readonly SpriteFont Hud, Title, Logo;
+    public readonly Texture2D Ship, Bullet, Wanderer, Chaser, Splitter, Glow, Particle;
     public readonly SoundEffect Shoot, Hit, Explosion, Lose, PowerUp, Select, Click;
     public readonly Song Music;
 
-    public Assets(ContentManager content, GraphicsDevice device)
+    /// <summary>For text in the arena. The UI library loads its own fonts.</summary>
+    public readonly FontSystem Font;
+
+    public Assets(ContentManager content)
     {
         Ship = content.Load<Texture2D>("Neon/ship");
         Bullet = content.Load<Texture2D>("Neon/bullet");
@@ -27,10 +30,6 @@ public class Assets
         Splitter = content.Load<Texture2D>("Neon/splitter");
         Glow = content.Load<Texture2D>("Neon/glow");
         Particle = content.Load<Texture2D>("Neon/particle");
-
-        Hud = content.Load<SpriteFont>("Fonts/Hud");
-        Title = content.Load<SpriteFont>("Fonts/Title");
-        Logo = content.Load<SpriteFont>("Fonts/Logo");    // 72 point, for the title screen
 
         Shoot = content.Load<SoundEffect>("Sounds/shoot");
         Hit = content.Load<SoundEffect>("Sounds/hit");
@@ -41,9 +40,12 @@ public class Assets
         Click = content.Load<SoundEffect>("Sounds/click");
         Music = content.Load<Song>("Music/theme");
 
-        // A single white pixel, stretched to draw lines and rectangles.
-        Pixel = new Texture2D(device, 1, 1);
-        Pixel.SetData(new[] { Color.White });
+        // Letters are made twice as big as they're drawn, so they're still sharp
+        // when a big window or fullscreen scales the picture up.
+        Font = new FontSystem(new FontSystemSettings { FontResolutionFactor = 2f });
+        using Stream file = TitleContainer.OpenStream(
+            Path.Combine(content.RootDirectory, "Fonts/SpaceGrotesk-Bold.ttf"));
+        Font.AddFont(file);
     }
 }
 // [/snippet:Assets]

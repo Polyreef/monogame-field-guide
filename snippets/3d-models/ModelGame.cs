@@ -6,7 +6,6 @@ namespace Models3D;
 public class ModelGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private Matrix _view, _projection;
 
     public ModelGame()
     {
@@ -16,6 +15,7 @@ public class ModelGame : Game
 
     // [snippet:Load]
     private Model _windmill;
+    private Matrix _view, _projection;
 
     protected override void LoadContent()
     {
@@ -29,13 +29,17 @@ public class ModelGame : Game
                 effect.EnableDefaultLighting();
                 effect.PreferPerPixelLighting = true;
             }
-        // [/snippet:Load]
-        LoadBones();
+
+        // A camera that never moves: it stands at (6, 4, 10) and looks at the windmill.
         _view = Matrix.CreateLookAt(new Vector3(6, 4, 10), new Vector3(0, 2.5f, 0),
             Vector3.Up);
         _projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.PiOver4,
             GraphicsDevice.Viewport.AspectRatio, 0.1f, 200f);
+        // [/snippet:Load]
+        LoadBones();
+        // [snippet:Load]
     }
+    // [/snippet:Load]
 
     private void DrawSimple()
     {

@@ -31,10 +31,14 @@ This class measures every frame and shows the results in a corner, refreshed onc
 ```csharp file="snippets/performance/FrameStats.cs" region="FrameStats" title="FrameStats.cs"
 ```
 
+Your game class tells it when each part of a frame begins and ends:
+
 ```csharp file="snippets/performance/StatsGame.cs" region="Usage"
 ```
 
-- **update** and **draw** are the CPU time spent in your `Update` and `Draw`. They don't include waiting for the graphics card or the screen.
+`_font` is any [SpriteFont](text.html). The key is read with [Apos.Input](input.html#a-reusable-input-helper), which needs `InputHelper.Setup(this);` in `LoadContent`. If the frame rate is all you want to know, MonoGame.Extended has a small `FramesPerSecondCounter`.
+
+- **update** and **draw** are the CPU time spent in your `Update` and `Draw`. They don't include waiting for the graphics card or the screen. A game that's too slow runs [several updates per drawn frame](game-loop.html#when-the-game-cant-keep-up), and **update** is their sum.
 - **worst frame** catches stutters that an average hides.
 - **draw calls**, **sprites**, **textures** and **render targets** come from `GraphicsDevice.Metrics`, which counts what happened since the last frame was shown: here, the game's drawing without the overlay. **textures** counts texture changes.
 - **garbage** is how many bytes the game thread allocated per frame. **collections** are how many times the garbage collector has run, for each of its three generations, since the game started.
@@ -60,6 +64,7 @@ The overlay tells you *whether* there's a problem. A profiler tells you *where*:
 - **Visual Studio** (Windows): Debug, Performance Profiler, with CPU Usage and .NET Object Allocation Tracking.
 - **JetBrains Rider** and **dotTrace**, on Windows, macOS and Linux.
 - **dotnet-counters** (`dotnet tool install -g dotnet-counters`, then `dotnet-counters monitor -n YourGame`) shows live allocation rates and garbage collections from a terminal, on any system. **dotnet-trace** records a trace for a profiler to open.
+- **[BenchmarkDotNet](https://benchmarkdotnet.org/)** compares two ways of writing the same method. It's a library that runs each version thousands of times, and prints a table with their times and their garbage.
 - For the graphics card's side, a frame debugger such as **RenderDoc** shows every draw call; see [Debugging](debugging.html).
 
 ## Draw calls and batching
@@ -138,21 +143,23 @@ Other habits that help:
 
 ### Object pools
 
-Games constantly create and destroy short-lived objects: bullets, particles, floating damage numbers. A **pool** keeps finished objects and hands them out again:
+Games constantly create and destroy short-lived objects: bullets, particles, floating damage numbers. A **pool** keeps finished objects and hands them out again. MonoGame.Extended has one, called `Pool<T>`, in the namespace `MonoGame.Extended.Collections`:
 
-```csharp file="snippets/performance/Pool.cs" region="Pool" title="Pool.cs"
+```csharp file="snippets/performance/Pool.cs" region="PoolUsage" title="Shooter.cs"
 ```
 
-```csharp file="snippets/performance/Pool.cs" region="PoolUsage"
-```
+In my test, firing two bullets in every frame allocated 2 KB in 6,000 frames, which is next to nothing. There's no magic in it: a pool is a list of the objects that nobody is using.
 
-Removing from the middle of a list shifts every later element along, so the update copies the last bullet into the gap instead. The order of the list changes, which doesn't matter for bullets. For many small, simple things, an array of structs with a count of how many are in use, as in the [particle system](particles.html#the-emitter), avoids even the pool.
+> [!WARNING]
+> Give every object back exactly once. When I freed the same bullet twice, the pool also handed it out twice. In a game, two bullets would then be one and the same object, and move together.
+
+Removing from the middle of a list shifts every later element along, so the update copies the last bullet into the gap instead. The order of the list changes, which doesn't matter for bullets. For many small, simple things, an array of structs with a count of how many are in use avoids even the pool. [Neon Swarm](neon-swarm-2.html) keeps its bullets that way.
 
 ## Doing less work
 
 Most real performance problems are about doing too much, not about doing it slowly:
 
-- **Collisions:** testing every object against every other grows with the square of the count. In the [Collision](collision.html#many-objects-spatial-hashing) chapter's test, 2,000 objects took 10.7 ms by brute force and 1.1 ms with a spatial hash.
+- **Collisions:** testing every object against every other grows with the square of the count. In the [Collision](collision.html#many-objects-spatial-hashing) chapter's test, 2,000 objects took 8.7 ms by brute force and 0.7 ms with a collision world.
 - **Drawing what can't be seen:** draw only the visible part of a tilemap, as in [Tilemaps](tilemaps.html#drawing-only-the-visible-tiles), and skip objects outside the camera's view.
 - **Updating what doesn't need it:** enemies far away can think less often, for example every fourth frame.
 - **Searching repeatedly:** keep references to things you use often, such as the player, an effect's parameters or a loaded texture, instead of looking them up every frame.
@@ -196,5 +203,5 @@ The [Publishing](publishing.html) chapter uses the same settings for release bui
 2. Draw 10,000 sprites alternating between two textures, and watch the draw calls. Then put both images in one texture and draw them with source rectangles. What changes?
 3. Measure the bytes allocated by your game's `Update` with the `Measure` code. Find the largest source and remove it.
 4. Convert the bullets of a shooter to use `Pool<Bullet>`. Check with the overlay that firing continuously allocates nothing.
-5. Add 2,000 moving objects that collide with each other, and compare brute-force testing with the [spatial hash](collision.html#many-objects-spatial-hashing) in the overlay.
+5. Add 2,000 moving objects that collide with each other, and compare brute-force testing with the [collision world](collision.html#many-objects-spatial-hashing) in the overlay.
 6. Make a "worst case" scene for your game: all enemies, all effects, the biggest level. Find the slowest part with a profiler.

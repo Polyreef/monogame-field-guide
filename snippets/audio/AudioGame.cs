@@ -104,6 +104,7 @@ public class AudioGame : Game
     private void PositionalPlay()
     {
         // [snippet:PositionalUse]
+        // A ship explodes. The listener is in the middle of a 1280 x 720 screen.
         var (volume, pan) = SoundManager.Positional(_shipPosition,
             listener: new Vector2(640, 360), hearingRange: 800f);
         if (volume > 0f)
@@ -128,10 +129,10 @@ public class AudioGame : Game
 /// </summary>
 public class SoundManager
 {
-    private readonly Dictionary<SoundEffect, List<SoundEffectInstance>> _playing = new();
+    private readonly Dictionary<SoundEffect, List<SoundEffectInstance>> _playing =
+        new();
     private float _musicVolume = 1f;
-    // volume per second, while fading out
-    private float _fadeSpeed;
+    private float _fadeSpeed;                 // volume per second, while fading out
 
     /// <summary>Player settings, 0 to 1.</summary>
     public float EffectsVolume { get; set; } = 1f;
@@ -161,13 +162,14 @@ public class SoundManager
                 instances.RemoveAt(i);
             }
         }
+        // Ten coins in one frame sound like one loud coin anyway.
         if (instances.Count >= maxOverlapping)
-            // ten coins in one frame sound like one loud coin anyway
             return false;
 
-        var instance = sound.CreateInstance();
+        float pitch = (Random.Shared.NextSingle() * 2f - 1f) * pitchVariation;
+        SoundEffectInstance instance = sound.CreateInstance();
         instance.Volume = MathHelper.Clamp(Perceived(EffectsVolume) * volume, 0f, 1f);
-        instance.Pitch = MathHelper.Clamp((Random.Shared.NextSingle() * 2f - 1f) * pitchVariation, -1f, 1f);
+        instance.Pitch = MathHelper.Clamp(pitch, -1f, 1f);
         instance.Pan = MathHelper.Clamp(pan, -1f, 1f);
         try
         {
@@ -175,8 +177,7 @@ public class SoundManager
         }
         catch (InstancePlayLimitException)
         {
-            // every voice is busy: skip this sound
-            instance.Dispose();
+            instance.Dispose();               // every voice is busy: skip this sound
             return false;
         }
         instances.Add(instance);
@@ -188,7 +189,8 @@ public class SoundManager
     {
         _fadeSpeed = 0f;
         MediaPlayer.Volume = Perceived(_musicVolume);
-        if (MediaPlayer.Queue.ActiveSong == song && MediaPlayer.State == MediaState.Playing)
+        if (MediaPlayer.Queue.ActiveSong == song
+            && MediaPlayer.State == MediaState.Playing)
             return;
         MediaPlayer.IsRepeating = loop;
         MediaPlayer.Play(song);
@@ -205,15 +207,14 @@ public class SoundManager
     /// <summary>Call every frame.</summary>
     public void Update(GameTime gameTime)
     {
-        if (_fadeSpeed > 0f)
+        if (_fadeSpeed <= 0f)
+            return;
+        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        MediaPlayer.Volume = MathF.Max(0f, MediaPlayer.Volume - _fadeSpeed * dt);
+        if (MediaPlayer.Volume <= 0f)
         {
-            MediaPlayer.Volume = MathF.Max(0f,
-                MediaPlayer.Volume - _fadeSpeed * (float)gameTime.ElapsedGameTime.TotalSeconds);
-            if (MediaPlayer.Volume <= 0f)
-            {
-                MediaPlayer.Stop();
-                _fadeSpeed = 0f;
-            }
+            MediaPlayer.Stop();
+            _fadeSpeed = 0f;
         }
     }
 
@@ -223,7 +224,7 @@ public class SoundManager
     /// </summary>
     public static float Perceived(float setting) => setting * setting;
 
-    /// <summary>Volume and pan for a sound at a position, heard from the listener's position.</summary>
+    /// <summary>Volume and pan for a sound somewhere in the world.</summary>
     public static (float volume, float pan) Positional(Vector2 source,
         Vector2 listener, float hearingRange)
     {
@@ -239,21 +240,22 @@ public static class Synth
 {
     // [snippet:Synth]
     /// <summary>Creates a sound effect in code: a sine wave that fades out.</summary>
-    public static SoundEffect CreateBeep(float frequency, float seconds, int sampleRate = 44100)
+    public static SoundEffect CreateBeep(float frequency, float seconds,
+        int sampleRate = 44100)
     {
         int samples = (int)(sampleRate * seconds);
-        // 16-bit mono: 2 bytes per sample
-        var data = new byte[samples * 2];
+        // 16-bit stereo: 2 bytes for the left speaker, then 2 for the right one
+        var data = new byte[samples * 4];
         for (int i = 0; i < samples; i++)
         {
             float time = i / (float)sampleRate;
             float fade = 1f - i / (float)samples;               // simple linear fade-out
             float wave = MathF.Sin(MathHelper.TwoPi * frequency * time);
             short value = (short)(wave * fade * 0.5f * short.MaxValue);
-            data[i * 2] = (byte)value;                          // little-endian
-            data[i * 2 + 1] = (byte)(value >> 8);
+            data[i * 4] = data[i * 4 + 2] = (byte)value;        // little-endian
+            data[i * 4 + 1] = data[i * 4 + 3] = (byte)(value >> 8);
         }
-        return new SoundEffect(data, sampleRate, AudioChannels.Mono);
+        return new SoundEffect(data, sampleRate, AudioChannels.Stereo);
     }
     // [/snippet:Synth]
 }

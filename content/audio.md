@@ -22,6 +22,15 @@ Sounds go through the content pipeline like everything else (see [The content pi
 > [!IMPORTANT]
 > Export music as **44.1 kHz stereo**. While testing for this guide, building a 22,050 Hz mono OGG as a song failed at every quality setting (`libvorbis encoder setup failed`), while the same music at 44.1 kHz stereo built fine. Sound effects in WAV format can use any common rate.
 
+> [!WARNING]
+> Save **sound effects in stereo** too. MonoGame 3.8.6 has a bug on its newer platforms, DesktopVK and WindowsDX12: they play mono sounds with the right channel upside down. I recorded a mono tone on DesktopVK, and the two sides came out as exact opposites. On a single speaker, they cancel each other out, and there's silence. Stereo files were right on DesktopGL and DesktopVK, even panned to one side. The bug [is fixed](https://github.com/MonoGame/MonoGame/pull/9645) in the previews of 3.8.7.
+>
+> Many tools save mono files. [FFmpeg](https://ffmpeg.org/) turns them into stereo without changing how loud they are:
+>
+> ```bash
+> ffmpeg -i jump-mono.wav -af "pan=stereo|c0=c0|c1=c0" jump.wav
+> ```
+
 The guide's asset pack contains 13 generated sound effects (`jump`, `coin`, `bounce`, `paddle`, `brick`, `hit`, `lose`, `win`, `shoot`, `explosion`, `powerup`, `click`, `select`) and a short music loop, `theme.ogg`. For more, [freesound.org](https://freesound.org/) has thousands of sounds (check each licence), and tools like [jsfxr](https://sfxr.me/) generate retro sound effects in your browser.
 
 Load them in `LoadContent`:
@@ -100,7 +109,12 @@ In a 2D game, quiet distant sounds and left-right panning give a strong sense of
 ```csharp file="snippets/audio/AudioGame.cs" region="PositionalUse"
 ```
 
-`SoundManager.Positional` (in the class above) fades the sound out with distance and pans it towards the side it comes from. MonoGame also has 3D audio with `AudioListener`, `AudioEmitter` and `SoundEffectInstance.Apply3D`, which positions a sound relative to a listener in 3D space. It's mostly useful in 3D games.
+`SoundManager.Positional` (in the class above) fades the sound out with distance and pans it towards the side it comes from. MonoGame also has 3D audio with `AudioListener`, `AudioEmitter` and `SoundEffectInstance.Apply3D`, which positions a sound relative to a listener in 3D space. It's mostly useful in 3D games, and it has traps of its own in 3.8.6, which I found by recording what comes out:
+
+- On DesktopGL, `Apply3D` only works on **mono** sounds, and only when you call it **after** `Play`. Called before, or with a stereo sound, it does nothing.
+- On DesktopVK, left and right are swapped, and this isn't fixed in the first preview of 3.8.7.
+
+For a 2D game, volume and pan are simpler, and they work everywhere.
 
 ## Voice limits
 
@@ -117,7 +131,7 @@ No real game should get near 256 sounds, but a bug can: playing a sound every fr
 
 | Source file | Built as | Notes |
 |---|---|---|
-| `.wav` | `SoundEffect` | Use 16-bit PCM WAV. Any common sample rate. |
+| `.wav` | `SoundEffect` | Use 16-bit PCM WAV, in stereo. Any common sample rate. |
 | `.ogg` | `Song` | Ogg Vorbis. 44.1 kHz stereo is the safe choice. |
 | `.mp3` | `Song` | |
 | `.wma` | `Song` | Windows Media Audio. |
@@ -126,9 +140,9 @@ The processors have a `Quality` setting (`Best`, `Medium` or `Low`) that trades 
 
 | Quality | `explosion` sound effect | `theme` song |
 |---|---|---|
-| Best (default) | 30,973 bytes (uncompressed) | 212,737 bytes |
-| Medium | 6,249 bytes | 208,430 bytes |
-| Low | 4,201 bytes | 131,690 bytes |
+| Best (default) | 61,841 bytes (uncompressed) | 212,737 bytes |
+| Medium | 12,393 bytes | 208,430 bytes |
+| Low | 8,297 bytes | 131,690 bytes |
 
 All three versions loaded and played. Set it with a processor parameter in your Content Builder rules:
 
@@ -148,7 +162,7 @@ Change the formula and you have a tiny synthesiser: a square wave (`wave >= 0 ? 
 
 ## Beyond MonoGame's audio
 
-For music-heavy games, adaptive soundtracks, or audio designers who work in dedicated tools, professional audio middleware can replace MonoGame's audio. **[FMOD](https://www.fmod.com/)** ships C# bindings and is the usual choice with MonoGame. It's free for small indie projects under its current licence; check the terms for yours.
+For music-heavy games, adaptive soundtracks, or audio designers who work in dedicated tools, professional audio middleware can replace MonoGame's audio. **[FMOD](https://www.fmod.com/)** ships C# bindings and is the usual choice with MonoGame. It's free for small indie projects under its current licence; check the terms for yours. For filters or streaming without a big tool, there's [MonoSound](ecosystem.html#sound-stories-and-multiplayer).
 
 ## Common mistakes
 
@@ -159,6 +173,7 @@ For music-heavy games, adaptive soundtracks, or audio designers who work in dedi
 | A looping sound keeps playing after the level ends | Looping instances need `Stop()`. Keep a reference to them. |
 | Music restarts every frame | `MediaPlayer.Play` called every frame. Check whether the song is already playing (as `PlayMusic` does). |
 | The released game has no music | The song's `.ogg` (or other audio file) wasn't shipped next to its `.xnb`. |
+| A sound effect is silent on a single speaker, on DesktopVK or WindowsDX12 | It's a mono file. Save it in stereo (see [Getting sounds into the game](#getting-sounds-into-the-game)). |
 | Building music fails with `libvorbis encoder setup failed` | Re-export the music as 44.1 kHz stereo. |
 
 ## Exercises

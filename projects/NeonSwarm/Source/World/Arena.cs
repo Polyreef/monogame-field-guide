@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
 
 namespace NeonSwarm;
 
@@ -13,49 +14,42 @@ public static class Arena
 
     private const int Spacing = 50;           // between grid lines
 
-    /// <summary>
-    /// Draws the part of the arena inside 'visible' (the camera's view): lines
-    /// outside it would be thrown away by the graphics card anyway.
-    /// </summary>
-    public static void Draw(SpriteBatch batch, Texture2D pixel, Rectangle visible,
-        float time)
+    /// <summary>Draws the part of the arena that a camera sees.</summary>
+    public static void Draw(SpriteBatch batch, OrthographicCamera camera, float time)
     {
-        Rectangle area = Rectangle.Intersect(visible, Bounds);
-        batch.Draw(pixel, area, Palette.Space);
+        // A little more than the camera sees, because it may be shaking.
+        RectangleF area = camera.BoundingRectangle;
+        area.Inflate(50f, 50f);
+        area = area.Intersect(Bounds);
+        batch.FillRectangle(area, Palette.Space);
 
         // Every fourth line is brighter, which helps the eye judge distances.
         for (int x = FirstLine(area.Left); x <= area.Right; x += Spacing)
-            batch.Draw(pixel, new Rectangle(x, area.Top, 1, area.Height),
+            batch.FillRectangle(x, area.Top, 1f, area.Height,
                 x % (Spacing * 4) == 0 ? Palette.GridBright : Palette.Grid);
         for (int y = FirstLine(area.Top); y <= area.Bottom; y += Spacing)
-            batch.Draw(pixel, new Rectangle(area.Left, y, area.Width, 1),
+            batch.FillRectangle(area.Left, y, area.Width, 1f,
                 y % (Spacing * 4) == 0 ? Palette.GridBright : Palette.Grid);
 
         // The border: a sharp line inside wider, fainter ones, gently pulsing.
         float pulse = 0.85f + 0.15f * MathF.Sin(time * 2f);
-        Color border = Palette.Border;
-        DrawOutline(batch, pixel, Bounds, 12, Neon.Glowing(border, 0.12f * pulse));
-        DrawOutline(batch, pixel, Bounds, 6, Neon.Glowing(border, 0.25f * pulse));
-        DrawOutline(batch, pixel, Bounds, 2, Neon.Glowing(border, pulse));
+        DrawBorder(batch, 12f, 0.12f * pulse);
+        DrawBorder(batch, 6f, 0.25f * pulse);
+        DrawBorder(batch, 2f, pulse);
     }
 
     // The first multiple of Spacing at or after 'start'.
-    private static int FirstLine(int start) =>
-        (int)MathF.Ceiling(start / (float)Spacing) * Spacing;
+    private static int FirstLine(float start) =>
+        (int)MathF.Ceiling(start / Spacing) * Spacing;
 
-    /// <summary>A rectangle's outline, centred on its edges.</summary>
-    private static void DrawOutline(SpriteBatch batch, Texture2D pixel, Rectangle r,
-        int thickness, Color color)
+    // DrawRectangle draws its lines inside the rectangle, so make that bigger to
+    // get lines that are centred on the arena's edges.
+    private static void DrawBorder(SpriteBatch batch, float thickness, float brightness)
     {
-        int half = thickness / 2;
-        batch.Draw(pixel, new Rectangle(r.Left - half, r.Top - half,
-            r.Width + thickness, thickness), color);                      // top
-        batch.Draw(pixel, new Rectangle(r.Left - half, r.Bottom - half,
-            r.Width + thickness, thickness), color);                      // bottom
-        batch.Draw(pixel, new Rectangle(r.Left - half, r.Top + half,
-            thickness, r.Height - thickness), color);                     // left
-        batch.Draw(pixel, new Rectangle(r.Right - half, r.Top + half,
-            thickness, r.Height - thickness), color);                     // right
+        RectangleF outline = Bounds;
+        outline.Inflate(thickness / 2f, thickness / 2f);
+        batch.DrawRectangle(outline, Neon.Glowing(Palette.Border, brightness),
+            thickness);
     }
 }
 // [/snippet:Arena]

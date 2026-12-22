@@ -9,13 +9,26 @@ Uses only the Python standard library (Python 3.10+).
     python3 build.py --serve    build, then serve ./site on http://localhost:8000
 
 Markdown dialect (a practical subset plus a few extensions):
-  * Front matter between '---' lines: title, nav, description, level, template.
+  * Front matter between '---' lines: title, nav, description, level, template, and "names: no" for a
+    page whose code blocks don't belong to files of the reader's own game.
   * Headings (#..####) get ids automatically; '## Title {#custom-id}' overrides.
   * Fenced code: ```lang title="Game1.cs" hl="3-5" file="snippets/X.cs" region="Name"
       - file= includes source from disk; region= picks the lines between
-        '// [snippet:Name]' and '// [/snippet:Name]' markers ('#' in shell scripts). Marker lines are
-        always removed from the output.
+        '// [snippet:Name]' and '// [/snippet:Name]' markers ('#' in shell scripts). If a name marks
+        several places in a file, the block shows all of them. region="A,B" shows two regions, one after
+        the other. Marker lines are always removed from the output.
+      - Without a title, the block is named after the file that a reader would put it in: Game1.cs, or the
+        name of the class. title="" shows none; the block then continues the one before it.
+      - C# quoted from a file gets a row with the using lines that it needs and that the reader's file
+        doesn't have yet. "usings: no" in the front matter turns that off. usings="all" on a block repeats
+        the lines from above earlier blocks: for the rest of an example, which can include their code.
+      - The game classes in snippets/ have names of their own, such as CameraGame. In a block for Game1.cs
+        or Program.cs they're called Game1, like the reader's.
+      - Every C# block must close the braces that it opens. If a class comes in several parts, the first has
+        the class's last brace too, as a second piece of the region. braces="open" turns that check off for
+        a block whose text says what to do with the braces.
   * Callouts: '> [!NOTE]', '> [!TIP]', '> [!IMPORTANT]', '> [!WARNING]' (optional title after).
+  * {{lib:Name}} is a library's version, {{size:File.zip}} the size of a download.
   * Containers: ':::tabs group' with '@tab Label' separators, ':::details Summary',
     ':::steps', ':::figure Caption', closed by ':::'.
   * Tables (GitHub pipe syntax), lists (nested), links, **bold**, *italic*, `code`.
@@ -31,6 +44,7 @@ import shutil
 import sys
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
@@ -42,6 +56,10 @@ REPO_URL = "https://github.com/Polyreef/monogame-field-guide"
 SITE_URL = "https://polyreef.github.io/monogame-field-guide/"   # where the site is published, for link previews
 SOCIAL_CARD = "social-card.png"   # in theme/; made by tools/social_card.py
 MONOGAME_VERSION = "3.8.6"
+LIBRARIES = json.loads((ROOT / "libraries.json").read_text(encoding="utf-8"))   # library versions; also used by tools/verify.py
+# Every namespace that the code uses, with its public types and its extension methods (with a dot
+# in front of the name). Written by tools/Namespaces.
+NAMESPACES = {ns: set(names.split()) for ns, names in json.loads((ROOT / "namespaces.json").read_text(encoding="utf-8")).items()}
 
 # The reading order of the guide. Each entry is (part title, [page slugs]).
 NAV: list[tuple[str, list[str]]] = [
@@ -49,9 +67,10 @@ NAV: list[tuple[str, list[str]]] = [
     ("Core concepts", ["game-loop", "window-and-graphics", "content-pipeline"]),
     ("2D essentials", ["drawing-sprites", "animation", "text", "input", "audio", "math", "collision"]),
     ("Project: Brick Breaker", ["project-brick-breaker"]),
-    ("Building real games", ["architecture", "camera", "render-targets", "tilemaps", "particles", "ui", "game-feel", "saving"]),
+    ("Building real games", ["architecture", "camera", "render-targets", "tilemaps", "physics", "particles", "ui", "game-feel", "saving"]),
+    ("Project: Little Blue Hood", ["platformer-1", "platformer-2"]),
     ("Advanced graphics", ["shaders", "3d-basics", "3d-models"]),
-    ("Going further", ["content-extensions", "performance", "debugging", "publishing", "mobile-console-web", "ecosystem"]),
+    ("Going further", ["content-extensions", "performance", "debugging", "publishing", "mobile-console-web", "ecosystem", "projects-to-explore"]),
     ("Capstone: Neon Swarm", ["neon-swarm-1", "neon-swarm-2", "neon-swarm-3"]),
     ("Reference", ["cheat-sheet", "glossary"]),
 ]
@@ -75,7 +94,7 @@ def slugify(text: str) -> str:
 
 
 def strip_tags(s: str) -> str:
-    return html.unescape(re.sub(r"<[^>]+>", " ", s))
+    return html.unescape(re.sub(r"<[^>]+>", " ", s.replace("<wbr>", "")))
 
 
 def parse_attrs(s: str) -> dict[str, str]:
@@ -295,29 +314,170 @@ def dedent(lines: list[str]) -> list[str]:
     return [l[n:] if len(l) >= n else l.lstrip(" ") for l in lines]
 
 
-def load_snippet(path: str, region: str | None, page: str) -> str:
+QUOTED: list[tuple[Path, str | None, str]] = []     # every file and region that a page quotes: (file, region, page)
+
+
+def load_snippet(path: str, regions: str | None, page: str) -> Snippet:
     file = (ROOT / path).resolve()
     if not file.is_file():
         raise SystemExit(f"[{page}] included file not found: {path}")
-    lines = file.read_text(encoding="utf-8-sig").replace("\r\n", "\n").rstrip("\n").split("\n")
-    if region:
-        start = end = None
-        for i, l in enumerate(lines):
-            if re.match(rf"^\s*(?://|#)\s*\[snippet:{re.escape(region)}\]\s*$", l):
-                start = i + 1
-            elif re.match(rf"^\s*(?://|#)\s*\[/snippet:{re.escape(region)}\]\s*$", l):
-                end = i
-                break
-        if start is None or end is None:
+    everything = file.read_text(encoding="utf-8-sig").replace("\r\n", "\n").rstrip("\n").split("\n")
+    codes, start = [], None
+    for region in regions.split(",") if regions else [None]:
+        QUOTED.append((file, region, page))
+        pieces = region_pieces(everything, region) if region else [range(len(everything))]
+        if not pieces:
             raise SystemExit(f"[{page}] region '{region}' not found in {path}")
-        lines = lines[start:end]
-    lines = [l for l in lines if not MARKER_RE.match(l)]
-    return "\n".join(dedent(lines)).strip("\n")
+        lines = []
+        for piece in pieces:
+            more = everything[piece.start:piece.stop]
+            if lines and not more[0].strip().startswith("}") and not lines[-1].strip().endswith("{"):
+                lines.append("")
+            lines += more
+        lines = [l for l in lines if not MARKER_RE.match(l)]
+        codes.append("\n".join(dedent(lines)).strip("\n"))
+        if start is None:
+            start, first = pieces[0].start, lines
+    code = "\n\n".join(codes)
+    if file.suffix != ".cs":
+        return Snippet(code, file.name, [])
+    # The games' files are the reader's files. In snippets/, only the classes are.
+    name = file.name if path.startswith("projects/") else reader_file(file, everything, start, first)
+    return Snippet(code, name, needed_usings(code, everything))
+
+
+def region_pieces(lines: list[str], region: str) -> list[range]:
+    """The lines between the markers of a region. A region can have several pieces: then the same
+    markers appear more than once in the file. In the block, there's an empty line between them,
+    except after an opening and before a closing brace."""
+    pieces, start = [], None
+    for i, l in enumerate(lines):
+        m = MARKER_RE.match(l)
+        if m and l.strip().endswith(f"[snippet:{region}]"):
+            start = i + 1
+        elif m and l.strip().endswith(f"[/snippet:{region}]") and start is not None:
+            pieces.append(range(start, i))
+            start = None
+    return pieces
+
+
+LONG_CODE = 30      # inline code with more characters than this may wrap
+UNBALANCED: list[str] = []      # C# blocks that open a brace and don't close it, or the other way round
+
+
+class Snippet(NamedTuple):
+    code: str
+    file_name: str          # the file that a reader would put it in, or "" if that isn't clear
+    usings: list[str]       # the using lines it needs
+
+
+TYPE_RE = re.compile(r"^( *)(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|ref|file) +)*"
+                     r"(?:class|struct|record(?: struct)?|interface|enum) +(\w+)(.*)")
+
+
+def reader_file(file: Path, everything: list[str], start: int, lines: list[str]) -> str:
+    """Where a reader would put a region of an example. The example's own file names mean nothing to
+    them. So a part of its game class goes into Game1.cs, and a class into a file with its name."""
+    first = next(l for l in lines if l.strip())
+    indent = len(first) - len(first.lstrip())
+    types = [m for m in map(TYPE_RE.match, lines) if m and len(m.group(1)) == indent]
+    if len(types) > 1:
+        return file.name
+    if types:
+        return "Game1.cs" if GAME_RE.match(types[0].group(3)) else types[0].group(2) + ".cs"
+
+    def is_open(n: int) -> bool:
+        """Is the region inside the type that starts on line n? A record can end in a semicolon."""
+        code = "\n".join(everything[n:start])
+        first = re.search(r"[{;]", re.sub(r"\([^()]*\)", "", code))
+        return bool(first) and first.group() == "{" and code.count("{") > code.count("}")
+
+    around = [(n, m) for n, m in enumerate(map(TYPE_RE.match, everything[:start])) if m and len(m.group(1)) < indent and is_open(n)]
+    if around:
+        n, m = around[-1]
+        if GAME_RE.match(m.group(3)):
+            return "Game1.cs"
+        # Is the class itself part of a region? If not, readers never see it.
+        marks = [MARKER_RE.match(l) for l in everything[:n]]
+        if sum(-1 if "/snippet" in k.group() else 1 for k in marks if k):
+            return m.group(2) + ".cs"
+    return "Builder.cs" if file.parent.name.endswith("-builder") else ""
+
+
+GAME_RE = re.compile(r"\s*:\s*Game\b")
+
+
+def call_it_game1(code: str, file: Path) -> str:
+    """Renames the game classes of an example's folder to Game1, the name in the reader's project.
+    Otherwise a constructor such as CameraGame() wouldn't compile there."""
+    if file.parent not in GAME_CLASSES:
+        types = [m for f in sorted(file.parent.glob("*.cs")) for m in map(TYPE_RE.match, f.read_text(encoding="utf-8-sig").splitlines()) if m]
+        GAME_CLASSES[file.parent] = [m.group(2) for m in types if GAME_RE.match(m.group(3))]
+    names = "|".join(GAME_CLASSES[file.parent])
+    return re.sub(rf"\b(?:{names})\b", "Game1", code) if names else code
+
+
+GAME_CLASSES: dict[Path, list[str]] = {}
+USING_RE = re.compile(r"^\s*(using (?:(\w+) = )?([\w.]+);)\s*(?://.*)?$")
+# Names that stand between two words: "return Color" uses a type, "Color Color" declares a member.
+KEYWORDS = set("""new public private protected internal static readonly const abstract sealed virtual override return is as
+    case out ref in params typeof sizeof nameof default await yield else when not and or required partial async event extern
+    volatile unsafe fixed throw stackalloc if while for foreach switch using lock where get set init""".split())
+# Instance methods with these names are far more common than the extension methods.
+COMMON_METHODS = {".Draw", ".Contains", ".Add", ".Get", ".Set", ".Remove", ".Find", ".Has"}
+
+
+def needed_usings(code: str, everything: list[str]) -> list[str]:
+    """The ones of a C# file's using lines that a part of the file needs. It looks for the names of
+    the types and extension methods in each namespace, so it can name one too many, but the file has it."""
+    def without_text(m: re.Match) -> str:
+        """Empties a string, but keeps the code in the braces of $"Score {score}"."""
+        text = m.group()
+        return " ".join(re.findall(r"\{([^{}]*)\}", text.replace("{{", "").replace("}}", ""))) if text.startswith("$") else '""'
+
+    code = re.sub(r'"""[\s\S]*?"""|\$?"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'', without_text, code)
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", " ", code, flags=re.S)
+    tokens = [(m.group(), m.start(), m.end()) for m in re.finditer(r"[A-Za-z_]\w*|=>|==|\d[\w.]*|\S", code)]
+    types, methods = set(), set()
+    for i, (name, begin, end) in enumerate(tokens):
+        if not (name[0].isalpha() or name[0] == "_") or name in KEYWORDS:
+            continue
+        before = tokens[i - 1][0] if i else ""
+        after = tokens[i + 1][0] if i + 1 < len(tokens) else ""
+        if before == ".":
+            receiver = tokens[i - 2][0] if i > 1 else ""
+            static = any(receiver in names for names in NAMESPACES.values()) and (i < 3 or tokens[i - 3][0] != ".")
+            if after in ("(", "<") and not static:              # MathF.Max( isn't System.Linq's Max
+                methods.add("." + name)
+            continue
+        gap = code[max(0, begin - 2):begin]
+        declared = (before and (before[0].isalpha() or before[0] == "_") and before not in KEYWORDS     # Vector2 Position
+                    or before in (">", "?") and gap[0] not in " \n" or code[:begin].rstrip().endswith(("[]", "[,]")))
+        if not declared and after not in ("=", ":"):            # { Size = 3 } and Size: 3 name members
+            types.add(name)
+    header = [m for m in map(USING_RE.match, everything) if m]
+    aliases = {m.group(2) for m in header if m.group(2)}
+    result = []
+    for m in header:
+        line, alias, namespace = m.groups()
+        names = NAMESPACES.get(namespace, set())
+        if alias in types if alias else names & (types - aliases) or names & (methods - COMMON_METHODS):
+            result.append(line)
+    return result
 
 
 # ---------------------------------------------------------------------------
 # Markdown rendering
 # ---------------------------------------------------------------------------
+
+# The using lines that the template's files start with. The content project and test projects also
+# have .NET's implicit ones.
+IMPLICIT = ["System", "System.Collections.Generic", "System.IO", "System.Linq"]
+TEMPLATE_USINGS = {
+    r"Game1\.cs": ["Microsoft.Xna.Framework", "Microsoft.Xna.Framework.Graphics", "Microsoft.Xna.Framework.Input"],
+    r"Builder\.cs": ["Microsoft.Xna.Framework.Content.Pipeline", "MonoGame.Framework.Content.Pipeline.Builder"] + IMPLICIT,
+    r"\w+Tests\.cs": ["Xunit"] + IMPLICIT,
+}
 
 INLINE_TAGS = r"(?:kbd|br|sup|sub|span|abbr|mark|small|em|strong|a|img|code|wbr|s|del|ins|time)"
 CALLOUTS = {"NOTE": "Note", "TIP": "Tip", "IMPORTANT": "Important", "WARNING": "Warning", "CAUTION": "Caution"}
@@ -353,11 +513,16 @@ class Renderer:
         self.page = page
         self.pages = pages
         self.codes: list[tuple[str, str, str]] = []  # (lang, attrs, code)
+        self.usings: dict[str, set[str]] = {}        # for each of the reader's files: the using lines it has so far
+        self.written: dict[str, set[str]] = {}       # ... and the ones that are in the code of a block, not in a row above it
+        self.started: set[str] = set()               # the files whose first class a block has shown
+        self.titles: dict[str, str] = {}             # for each quoted file: the title that the page last gave it
         self.tab_counter = 0
 
     # ---------------- inline -----------------
-    def inline(self, text: str) -> str:
-        holds: list[str] = []
+    def inline(self, text: str, holds: list[str] | None = None) -> str:
+        # Finished HTML waits in here. A link's label shares the list with the text around it.
+        holds = [] if holds is None else holds
 
         def hold(s: str) -> str:
             holds.append(s)
@@ -368,7 +533,10 @@ class Renderer:
             inner = m.group(2)
             if inner.startswith(" ") and inner.endswith(" ") and inner.strip():
                 inner = inner[1:-1]
-            return hold(f"<code>{esc(inner)}</code>")
+            code = esc(inner)
+            if len(inner) > LONG_CODE:      # may wrap after a dot or a bracket, rather than inside a word
+                code = re.sub(r"(?<=\w)(\.(?=[A-Z])|\((?=[A-Za-z]))", r"\1<wbr>", code)
+            return hold(f"<code>{code}</code>")
 
         text = re.sub(r"(`+)(.+?)\1", code_span, text)
         # images ![alt](src)
@@ -377,7 +545,7 @@ class Renderer:
         # links [text](url)
         def link(m: re.Match) -> str:
             label, url = m.group(1), m.group(2)
-            inner = self.inline(label)
+            inner = self.inline(label, holds)
             ext = re.match(r"https?://", url) is not None
             rel = ' rel="noopener"' if ext else ""
             cls = ' class="ext"' if ext else ""
@@ -403,14 +571,14 @@ class Renderer:
         out: list[str] = []
         i = 0
         while i < len(lines):
-            m = re.match(r"^(\s*)```([\w#+-]*)\s*(.*)$", lines[i])
+            m = re.match(r"^(\s*(?:> ?)?)```([\w#+-]*)\s*(.*)$", lines[i])       # "> ```" is code in a callout
             if m:
                 indent, lang, attrs = m.group(1), m.group(2), m.group(3)
                 body: list[str] = []
                 i += 1
-                while i < len(lines) and not re.match(r"^\s*```\s*$", lines[i]):
+                while i < len(lines) and not re.match(r"^\s*(?:> ?)?```\s*$", lines[i]):
                     l = lines[i]
-                    body.append(l[len(indent):] if l.startswith(indent) else l.lstrip())
+                    body.append(l[len(indent):] if l.startswith(indent) else l.lstrip(" >" if ">" in indent else None))
                     i += 1
                 if i >= len(lines):
                     raise SystemExit(f"[{self.page.slug}] unclosed code fence")
@@ -430,11 +598,25 @@ class Renderer:
     def render_code(self, idx: int) -> str:
         lang, attr_s, code = self.codes[idx]
         attrs = parse_attrs(attr_s)
+        usings: list[str] = []
         if "file" in attrs:
-            code = load_snippet(attrs["file"], attrs.get("region"), self.page.slug)
-            if "title" not in attrs:
-                attrs["title"] = Path(attrs["file"]).name
+            snippet = load_snippet(attrs["file"], attrs.get("region"), self.page.slug)
+            code = snippet.code
+            if lang == "csharp":
+                name = self.reader_file(attrs, snippet)
+                if attrs["file"].startswith("snippets/") and re.search(r"(?:^|/)(?:Game1|Program)\.cs\b", name):
+                    code = call_it_game1(code, ROOT / attrs["file"])
+                if self.page.meta.get("names") != "no":
+                    attrs.setdefault("title", name)
+                if self.page.meta.get("usings") != "no":
+                    usings = self.new_usings(name, snippet, everything=attrs.get("usings") == "all")
+            else:
+                attrs.setdefault("title", snippet.file_name)
         code = code.rstrip("\n")
+        if lang == "csharp" and attrs.get("braces") != "open":
+            symbols = "".join(text for kind, text in tokenize(code, lang) if kind not in ("com", "str", "pre"))
+            if symbols.count("{") != symbols.count("}"):
+                UNBALANCED.append(f"{self.page.slug}.md: a brace is missing in the block that starts with '{code.strip().splitlines()[0]}'")
         hl = parse_line_set(attrs.get("hl", ""))
         lines = highlight_lines(code, lang)
         rendered = []
@@ -447,8 +629,41 @@ class Renderer:
         if label:
             head += f'<span class="code-lang">{esc(label)}</span>'
         head += '<button class="copy" type="button" aria-label="Copy code">Copy</button></div>'
+        if usings:
+            head += ('<div class="code-usings"><span>At the top of the file:</span> <span class="lines">'
+                     + " ".join(f"<code>{line}</code>" for line in highlight_lines("\n".join(usings), "csharp"))
+                     + '</span><button class="copy" type="button" aria-label="Copy the using lines">Copy</button></div>')
         body = "\n".join(rendered)
         return f'<div class="code">{head}<pre class="lang-{esc(lang or "text")}"><code>{body}</code></pre></div>'
+
+    def reader_file(self, attrs: dict[str, str], snippet: Snippet) -> str:
+        """The file that a block belongs to: the page's title for it, or else the snippet's own idea."""
+        source, title = attrs["file"], attrs.get("title")
+        if title:
+            self.titles[source] = title
+            return title
+        last = self.titles.get(source, "")
+        if title is None:
+            same = Path(last).name == Path(source).name         # the page presents this file as it is
+            return Path(source).name if same and snippet.file_name != "Game1.cs" else snippet.file_name
+        return last or snippet.file_name                        # title="" continues the block before
+
+    def new_usings(self, target: str, snippet: Snippet, everything: bool = False) -> list[str]:
+        """The using lines a block needs that the reader's file doesn't have yet: not from the
+        template, and not from an earlier block of this page. The file's first class needs all of
+        them, because it starts the file: some readers skip the excerpts before it. So does a block
+        with usings="all"."""
+        name = re.split(r"[/ ]", target.split(" (")[0])[-1] or "Game1.cs"
+        ready = next((u for pattern, u in TEMPLATE_USINGS.items() if re.fullmatch(pattern, name)), [])
+        written = self.written.setdefault(name, {f"using {u};" for u in ready})
+        written |= {m.group(1) for m in map(USING_RE.match, snippet.code.split("\n")) if m}
+        starts = name not in self.started and re.search(r"^(?! )" + TYPE_RE.pattern[1:], snippet.code, re.M)
+        if starts:
+            self.started.add(name)
+        have = self.usings.setdefault(name, set())
+        new = [u for u in snippet.usings if u not in written and (starts or everything or u not in have)]
+        have.update(new)
+        return new
 
     def heading(self, level: int, raw: str) -> str:
         custom = re.search(r"\s*\{#([\w-]+)\}\s*$", raw)
@@ -654,7 +869,16 @@ class Renderer:
         def td(tag: str, text: str, k: int) -> str:
             a = aligns[k] if k < len(aligns) else ""
             style = f' style="text-align:{a}"' if a else ""
-            return f"<{tag}{style}>{self.inline(text)}</{tag}>"
+            # Names and short headings in a table never wrap. Whole messages, very long names and
+            # long headings may, or there's no room for the other columns.
+            def wrap(m: re.Match) -> str:
+                code = m.group(1)
+                may = len(strip_tags(code)) > LONG_CODE and (" " in code or "<wbr>" in code)
+                return f'<code class="wrap">{code}</code>' if may else m.group(0)
+            content = re.sub(r"<code>(.*?)</code>", wrap, self.inline(text))
+            if tag == "th" and len(strip_tags(content)) > 20:
+                style += ' class="wrap"'
+            return f"<{tag}{style}>{content}</{tag}>"
         thead = "<thead><tr>" + "".join(td("th", h, k) for k, h in enumerate(head)) + "</tr></thead>"
         body_rows = []
         for r in rows[2:]:
@@ -701,8 +925,94 @@ class Renderer:
 # Page loading
 # ---------------------------------------------------------------------------
 
+def library_versions(text: str, where: str) -> str:
+    """Replaces {{lib:MonoGame.Extended}} with that library's version in libraries.json."""
+    def version(m: re.Match) -> str:
+        if m.group(1) not in LIBRARIES:
+            raise SystemExit(f"{where}: '{m.group(1)}' isn't in libraries.json")
+        return LIBRARIES[m.group(1)]
+    return re.sub(r"\{\{lib:([\w.]+)\}\}", version, text)
+
+
+def check_project_libraries() -> list[str]:
+    """The project files of the games and tools must use the library versions the guide names."""
+    problems = []
+    files = [f for folder in ("projects", "tools") for pattern in ("*.*proj", "*.props") for f in (ROOT / folder).rglob(pattern)]
+    for proj in sorted(files):
+        if {"bin", "obj"} & set(proj.parts):
+            continue
+        for name, version in re.findall(r'<PackageReference Include="([^"]+)" Version="([^"]+)"', proj.read_text(encoding="utf-8")):
+            if name in LIBRARIES and version != LIBRARIES[name]:
+                problems.append(f"{proj.relative_to(ROOT)}: {name} {version}, but libraries.json has {LIBRARIES[name]}")
+    return problems
+
+
+def check_copied_classes() -> list[str]:
+    """A game's file that starts with '// Copied from the ... chapter' must still be the same as
+    the class in snippets/ that the chapter shows. Usings, namespaces and indentation may differ."""
+    def bare(path: Path) -> str:
+        lines = (l.strip() for l in path.read_text(encoding="utf-8").splitlines())
+        return "\n".join(l for l in lines if l and not l.startswith(("using ", "namespace ", "// [snippet:", "// [/snippet:",
+                                                                     "// Copied from ")))
+    snippets = [bare(p) for p in (ROOT / "snippets").rglob("*.cs")]
+    problems = []
+    for path in sorted((ROOT / "projects").rglob("*.cs")):
+        if {"bin", "obj"} & set(path.parts) or not path.read_text(encoding="utf-8").startswith("// Copied from "):
+            continue
+        if not any(bare(path) in s for s in snippets):
+            problems.append(f"{path.relative_to(ROOT)}: no longer the same as the chapter's class in snippets/")
+    return problems
+
+
+# The pages that build each game step by step.
+PROJECT_PAGES = {"BrickBreaker": ["project-brick-breaker"], "LittleBlueHood": ["platformer-1", "platformer-2"],
+                 "NeonSwarm": ["neon-swarm-1", "neon-swarm-2", "neon-swarm-3"]}
+
+
+def check_games_are_shown() -> list[str]:
+    """Somebody who follows a game's pages from an empty project must see every line of its code
+    there. Classes copied from other chapters are exempt, and so are regions whose names start
+    with Hidden: for those, the text says where to get the code."""
+    shown: dict[Path, set[int]] = {}
+    for path, region, page in QUOTED:
+        if path.is_relative_to(ROOT / "projects") and page in PROJECT_PAGES.get(path.relative_to(ROOT / "projects").parts[0], []):
+            shown.setdefault(path, set()).update(region_lines(path, region) if region else range(100000))
+    problems = []
+    for game in PROJECT_PAGES:
+        for path in sorted((ROOT / "projects" / game / "Source").rglob("*.cs")):
+            lines = path.read_text(encoding="utf-8-sig").split("\n")
+            if lines[0].startswith("// Copied from "):
+                continue
+            seen = set(shown.get(path, ()))
+            for m in map(MARKER_RE.match, lines):
+                name = re.search(r"\[snippet:(Hidden\w*)\]", m.group()) if m else None
+                if name:
+                    seen.update(region_lines(path, name.group(1)))
+            hidden = [n for n, l in enumerate(lines) if n not in seen and not MARKER_RE.match(l)
+                      and not re.fullmatch(r"\s*(//.*|using [^()]*;|namespace .*;|[{}]|)\s*", l)]
+            if hidden:
+                problems.append(f"{path.relative_to(ROOT)}:{hidden[0] + 1}: no page of the game shows this line" +
+                                (f", nor {len(hidden) - 1} more" if len(hidden) > 1 else ""))
+    return problems
+
+
+def region_lines(path: Path, region: str) -> set[int]:
+    """The numbers of the lines of a file that belong to a region."""
+    return {n for piece in region_pieces(path.read_text(encoding="utf-8-sig").split("\n"), region) for n in piece}
+
+
+def check_namespaces() -> list[str]:
+    """namespaces.json must know the namespaces that the code uses, or the pages can't say which
+    using lines a block needs. The guide's own namespaces are declared in the code itself."""
+    files = {p: p.read_text(encoding="utf-8-sig") for folder in ("snippets", "projects") for p in sorted((ROOT / folder).rglob("*.cs"))
+             if not {"bin", "obj"} & set(p.parts)}
+    own = {n for text in files.values() for n in re.findall(r"^namespace ([\w.]+)", text, flags=re.M)}
+    return [f"{path.relative_to(ROOT)}: unknown namespace {m.group(3)}; run tools/Namespaces" for path, text in files.items()
+            for m in map(USING_RE.match, text.split("\n")) if m and not m.group(2) and m.group(3) not in NAMESPACES and m.group(3) not in own]
+
+
 def load_page(path: Path) -> Page:
-    text = path.read_text(encoding="utf-8")
+    text = library_versions(path.read_text(encoding="utf-8"), str(path.relative_to(ROOT)))
     meta: dict[str, str] = {}
     body = text
     if text.startswith("---\n"):
@@ -817,14 +1127,27 @@ def pager_html(page: Page, order: list[Page]) -> str:
     idx = order.index(page)
     prev = order[idx - 1] if idx > 0 else None
     nxt = order[idx + 1] if idx + 1 < len(order) else None
+    # "Part 1: foundations" is clear in the menu, below the project's name, but not here.
+    name = lambda p: esc(p.title if p.nav_title.startswith("Part ") else p.nav_title)
     parts = []
     if prev:
-        parts.append(f'<a class="prev" href="{prev.url}"><span>Previous</span><strong>{esc(prev.nav_title)}</strong></a>')
+        parts.append(f'<a class="prev" href="{prev.url}"><span>Previous</span><strong>{name(prev)}</strong></a>')
     else:
         parts.append("<span></span>")
     if nxt:
-        parts.append(f'<a class="next" href="{nxt.url}"><span>Next</span><strong>{esc(nxt.nav_title)}</strong></a>')
+        parts.append(f'<a class="next" href="{nxt.url}"><span>Next</span><strong>{name(nxt)}</strong></a>')
     return f'<nav class="pager" aria-label="Previous and next chapter">{"".join(parts)}</nav>'
+
+
+def sources_html(page: Page) -> str:
+    """Links to the whole files that a page quotes from snippets/. An excerpt can't show every field."""
+    files = dict.fromkeys(path.relative_to(ROOT) for path, _, slug in QUOTED if slug == page.slug
+                          and path.is_relative_to(ROOT / "snippets") and not path.parent.name.endswith("-checkpoint"))
+    if not files:
+        return ""
+    links = ", ".join(f'<a href="{REPO_URL}/blob/main/{f.as_posix()}" class="ext" rel="noopener">{esc(f.name)}</a>' for f in files)
+    return ('<aside class="sources"><strong>Complete files.</strong> The code on this page is taken from these files, which all compile. '
+            f'If an excerpt uses a name that you can\'t find here, look there: {links}.</aside>')
 
 
 def toc_html(page: Page) -> tuple[str, str]:
@@ -834,7 +1157,7 @@ def toc_html(page: Page) -> tuple[str, str]:
     side = "".join(f'<li class="l{lvl}"><a href="#{hid}">{esc(text)}</a></li>' for lvl, hid, text in items)
     inline = "".join(f'<a href="#{hid}">{esc(text)}</a>' for lvl, hid, text in items if lvl == 2)
     return (f'<aside class="toc" aria-label="On this page"><div class="toc-inner"><div class="toc-title">On this page</div><ul>{side}</ul></div></aside>',
-            f'<nav class="toc-row scroll" aria-label="On this page">{inline}</nav>')
+            f'<nav class="toc-row" aria-label="On this page">{inline}</nav>')
 
 
 def doc_page(page: Page, pages: dict[str, Page], order: list[Page]) -> str:
@@ -859,6 +1182,7 @@ def doc_page(page: Page, pages: dict[str, Page], order: list[Page]) -> str:
 <div class="prose">
 {page.html}
 </div>
+{sources_html(page)}
 {pager_html(page, order)}
 </article>
 </main>
@@ -933,6 +1257,7 @@ def build_sections(page: Page) -> list[dict]:
             current["k"].update(keywords_re.findall(strip_tags(c)))
         prose = re.sub(r'<div class="code">.*?</pre></div>', " ", piece, flags=re.S)
         prose = re.sub(r"<svg.*?</svg>", " ", prose, flags=re.S)
+        prose = re.sub(r"\{\{[\w-]+\}\}", " ", prose)       # the home page's placeholders
         current["t"] += " " + strip_tags(prose)
     flush()
     return sections
@@ -967,6 +1292,17 @@ def check_links(outputs: dict[str, str], ids: dict[str, set[str]]) -> list[str]:
     return errors
 
 
+def check_markdown(outputs: dict[str, str]) -> list[str]:
+    """Markdown that reached a page as it is, because it stands where this program doesn't expect it."""
+    errors = []
+    for fname, text in outputs.items():
+        text = re.sub(r"<(script|style|pre|svg)\b.*?</\1>", "", text, flags=re.S)
+        words = re.sub(r"<[^>]+>", "", re.sub(r"<code[^>]*>.*?</code>", "", text, flags=re.S))
+        for m in [*re.finditer(r"\bfile=&quot;", text), *re.finditer(r"```|\*\*|\]\(|\{#|\{\{|\[!|:::|^@tab", words, re.M)]:
+            errors.append(f"{fname}: raw Markdown: ...{m.string[max(0, m.start() - 20):m.end() + 40]!r}")
+    return errors
+
+
 # ---------------------------------------------------------------------------
 # Downloads
 # ---------------------------------------------------------------------------
@@ -991,6 +1327,17 @@ def make_zip(src_dir: Path, zip_path: Path, prefix: str) -> None:
 
 
 SNIPPET_MARK = re.compile(r"^\s*//\s*\[/?snippet:[^\]]+\]\s*$")
+
+
+def file_sizes(html_text: str, folder: Path) -> str:
+    """Replaces {{size:Game.zip}} with the size of that download, such as 880 KB or 1.1 MB."""
+    def size(m: re.Match) -> str:
+        path = folder / m.group(1)
+        if not path.is_file():
+            raise SystemExit(f"{{{{size:{m.group(1)}}}}}: there's no such download")
+        n = path.stat().st_size
+        return f"{n / 1e6:.1f} MB" if n >= 995_000 else f"{round(n / 1e4) * 10} KB"
+    return re.sub(r"\{\{size:([\w.-]+)\}\}", size, html_text)
 
 
 # ---------------------------------------------------------------------------
@@ -1045,6 +1392,8 @@ def build() -> int:
         for proj in sorted(projects.iterdir()):
             if proj.is_dir() and not proj.name.startswith("."):
                 make_zip(proj, downloads / f"{proj.name}.zip", proj.name)
+    for p in pages.values():
+        p.html = file_sizes(p.html, downloads)
 
     outputs: dict[str, str] = {}
     ids: dict[str, set[str]] = {}
@@ -1073,11 +1422,12 @@ def build() -> int:
         "window.SEARCH_INDEX=" + json.dumps(index, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8")
 
-    errors = check_links(outputs, ids)
+    errors = (check_links(outputs, ids) + check_markdown(outputs) + UNBALANCED + check_project_libraries() + check_copied_classes() + check_namespaces()
+              + check_games_are_shown())
     total_words = sum(p.words for p in pages.values())
     print(f"Built {len(outputs)} pages ({total_words:,} words) into {OUT.relative_to(ROOT)}/")
     if errors:
-        print(f"\n{len(errors)} link problem(s):")
+        print(f"\n{len(errors)} problem(s):")
         for e in errors:
             print("  " + e)
         return 1

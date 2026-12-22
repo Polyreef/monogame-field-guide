@@ -1,7 +1,7 @@
 ---
 title: Debugging
 nav: Debugging
-description: Finding and fixing bugs in a MonoGame game. Reading exceptions and stack traces, the debugger, drawing hitboxes and freezing frames, logging and assertions, hot reload, crash logs from players, frame debugging with RenderDoc, and a table of MonoGame's common error messages with their causes.
+description: Finding and fixing bugs in a MonoGame game. Reading exceptions and stack traces, the debugger, drawing hitboxes and freezing frames, tuning values live with Dear ImGui, logging and assertions, automated tests with xUnit, hot reload, crash logs from players, frame debugging with RenderDoc, and a table of MonoGame's common error messages with their causes.
 level: intermediate
 ---
 
@@ -43,12 +43,12 @@ Two things are different about debugging a game:
 
 ## Seeing inside the game
 
-Many game bugs are about positions and shapes: a hitbox in the wrong place, an enemy aiming at the wrong point. Drawing them is faster than reading numbers in a debugger. This class collects shapes from anywhere in the game and draws them on top:
+Many game bugs are about positions and shapes: a hitbox in the wrong place, an enemy aiming at the wrong point. Drawing them is faster than reading numbers in a debugger. This class collects shapes from anywhere in the game and draws them on top. The `DrawRectangle` and `DrawLine` methods come from MonoGame.Extended ([how to add a library](first-project.html#adding-a-library)):
 
 ```csharp file="snippets/debugging/DebugView.cs" region="DebugView" title="DebugView.cs"
 ```
 
-It uses the [shape helpers](drawing-sprites.html#rectangles-lines-and-bars) from the Drawing sprites chapter. Any code can add to it while it updates:
+Any code can add to it while it updates. This shows a player's hitbox and velocity:
 
 ```csharp file="snippets/debugging/DebugGame.cs" region="DebugUse"
 ```
@@ -58,16 +58,75 @@ Draw it after the game and before the HUD, with the same camera:
 ```csharp file="snippets/debugging/DebugGame.cs" region="DebugDraw"
 ```
 
-Things worth drawing: hitboxes and the tiles they touch, velocities as lines, the cells of a [spatial hash](collision.html#many-objects-spatial-hashing), the camera's dead zone, an enemy's target and line of sight.
+Things worth drawing: hitboxes and the tiles they touch, velocities as lines, the objects that a [collision world](collision.html#many-objects-spatial-hashing) finds near the player, the camera's dead zone, an enemy's target and line of sight. If your game uses Aether.Physics2D, it comes with a [debug view of its own](physics.html#seeing-what-the-engine-sees).
 
 ### Freezing and stepping frames
 
-A bug that happens in a fraction of a second is easier to see one frame at a time. These keys freeze the game and step it forward:
+A bug that happens in a fraction of a second is easier to see one frame at a time. These keys freeze the game and step it forward. `UpdateGame` is the method that you move your game's own update code to. The keys are read with [Apos.Input](input.html#a-reusable-input-helper), which needs `InputHelper.Setup(this);` in `LoadContent`:
 
 ```csharp file="snippets/debugging/DebugGame.cs" region="FrameStep"
 ```
 
-Debug keys can share a pattern across your tools: F1 for the debug view, F2 to freeze, F4 to step, and F3 for the [statistics overlay](performance.html#a-statistics-overlay) from the Performance chapter. For tweaking values while the game runs, with sliders and checkboxes, a debug interface library such as [Dear ImGui](ecosystem.html) is very convenient.
+The shapes are cleared just before the game updates, not after they're drawn. That way they stay on the screen while the game is frozen, which is when you need them most.
+
+It helps to use the same debug keys in all your games. Here, F1 is the debug view, F2 freezes and F4 steps. F3 is for the [statistics overlay](performance.html#a-statistics-overlay) from the Performance chapter, and F5 for the panel in the next section.
+
+## Changing values while the game runs
+
+How high should the hero jump? You could change a number, start the game, try it out, and do that twenty times. Sliders are much faster. [Dear ImGui](https://github.com/ocornut/imgui) is the library that most game developers use for such tools, and [ImGui.NET](https://github.com/ImGuiNET/ImGui.NET) makes it available in C#.
+
+<figure class="fig"><img src="img/debugging-tuning.png" alt="A pixel-art level with a hero in the middle of a jump. Green outlines show the hitboxes of the hero and a slime, and a yellow line shows the hero's velocity. On top of the game is a dark panel called Tuning, with sliders for run speed, jump speed and coyote time, a checkbox for slow motion, and a button that says Back to the start." width="1200" height="540" loading="lazy"><figcaption>This chapter's debug view and tuning panel, drawn over a level.</figcaption></figure>
+
+It takes three steps to set up:
+
+1. Add the package `ImGui.NET`.
+2. Copy two files into your `Source` folder: [ImGuiRenderer.cs](https://github.com/ImGuiNET/ImGui.NET/blob/6c558f4a3b61ccede36be59663cac73a3c55e3eb/src/ImGui.NET.SampleProgram.XNA/ImGuiRenderer.cs) and [DrawVertDeclaration.cs](https://github.com/ImGuiNET/ImGui.NET/blob/6c558f4a3b61ccede36be59663cac73a3c55e3eb/src/ImGui.NET.SampleProgram.XNA/DrawVertDeclaration.cs). They're part of ImGui.NET's own example, and draw its panels with MonoGame.
+3. Allow **unsafe code** in your projects. It sounds worse than it is: those files use pointers to hand over their data quickly, and C# only accepts that if you ask for it.
+
+```xml title="Platforms/Directory.Build.props" hl="2-4"
+<Project>
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ImGui.NET" Version="{{lib:ImGui.NET}}" />
+  </ItemGroup>
+</Project>
+```
+
+Then create the renderer when the game starts:
+
+```csharp file="snippets/debugging/TuningGame.cs" region="TuningUsings" title="Game1.cs"
+```
+
+```csharp file="snippets/debugging/TuningGame.cs" region="TuningSetup" title=""
+```
+
+And this is the whole panel:
+
+```csharp file="snippets/debugging/TuningGame.cs" region="TuningPanel" title=""
+```
+
+There are no slider objects to create or keep. In every frame, your code says which controls exist, and each call draws one of them and reacts to the mouse at the same time. That's called an **immediate-mode** interface. `ref` lets the slider change the field directly, so the very next jump uses the new number.
+
+A key opens and closes the panel. Put it behind `#if DEBUG` if your players shouldn't find it:
+
+```csharp file="snippets/debugging/TuningGame.cs" region="TuningKey" title=""
+```
+
+A click on a slider shouldn't fire the hero's gun as well, so ask Dear ImGui whether it's using the mouse:
+
+```csharp file="snippets/debugging/TuningGame.cs" region="TuningMouse" title=""
+```
+
+`WantCaptureKeyboard` tells you the same about the keyboard, while someone types into a text box. Both are only updated in `BeforeLayout`, which is why `DrawTuning` has to run in every frame, even when the panel is closed. In my test, it took about 0.15 milliseconds.
+
+A few more things to know:
+
+- The sliders change the values in memory only. When you like what you feel, copy the numbers into your code, or save the `MoveSettings` with the [Saving](saving.html) chapter's `JsonFile`.
+- The panel remembers where you moved it, in a file called `imgui.ini` in the folder the game runs in. Add that name to your `.gitignore`.
+- If the text is too small on your screen, `ImGui.GetIO().FontGlobalScale = 2f;` makes everything twice as big.
+- `ImGui.ShowDemoWindow()` opens a window with every kind of control there is: colour pickers, lists, graphs, tables and more.
 
 ## Logging
 
@@ -94,6 +153,55 @@ Lives can't be negative.
 ```
 
 Like `[Conditional("DEBUG")]` methods, assertions are removed from Release builds, so they cost nothing in the finished game. Use them for "this can't happen" checks; use ordinary `if` statements for things that can legitimately happen, such as a missing save file.
+
+## Tests that play for you {#automated-tests}
+
+Does jumping still work three frames after the hero has run off a ledge? That's hard to try by hand, and you'd have to try it again after every change. A **test** is a small program that checks it for you, in exactly the same way each time. [xUnit](https://xunit.net/) is one of the most widely used test libraries for C#, and .NET has a template for it.
+
+Run this in the folder with the `.sln` file:
+
+```bash
+dotnet new xunit -o Tests
+dotnet sln add Tests
+dotnet add Tests package MonoGame.Framework.DesktopGL --version 3.8.6.1
+```
+
+Then open `Tests/Tests.csproj` and add the game's code below the first line. Delete the line with `<Nullable>`, or you'll get warnings about that code:
+
+```xml title="Tests/Tests.csproj" hl="2-5"
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Platforms/Directory.Build.props" />
+  <ItemGroup>
+    <Compile Include="../Source/**/*.cs" />
+  </ItemGroup>
+```
+
+The `Import` line gives the tests the same libraries as the game. Leave it out if you don't have that file. Now you can replace `UnitTest1.cs` with tests of your own. This one runs the controller from the [Game feel](game-feel.html#responsive-controls) chapter, without a window:
+
+```csharp file="snippets/debugging-tests/JumpTests.cs" region="JumpTests" title="Tests/JumpTests.cs"
+```
+
+A `[Theory]` runs once for each `[InlineData]` line, with those values. `dotnet test Tests` runs everything, which took two seconds in my case, most of it for starting up. When I lowered the coyote time to 0.03 seconds, the test noticed:
+
+```text
+Failed Tests.JumpTests.JumpAfterALedge(framesLate: 3, jumps: True) [5 ms]
+Error Message:
+ Assert.Equal() Failure: Values differ
+Expected: True
+Actual:   False
+```
+
+This was easy to write because the controller gets its input as parameters, and never touches the screen or the keyboard. It's one more reason to keep the rules of your game apart from the drawing.
+
+Code that reads the keyboard itself can be tested too, if it uses Apos.Input. `SimulatedInput` pretends that a key is down. Here it checks the `Controls` class from the [Input](input.html#actions-not-keys) chapter:
+
+```csharp file="snippets/debugging-tests/JumpTests.cs" region="InputTests" title="Tests/InputTests.cs"
+```
+
+> [!NOTE]
+> xUnit runs different test classes at the same time, but there's only one `InputHelper` for the whole program. Keep all the tests that use it in one class, so that they run one after another.
+
+You don't need a test for everything. Write them for what breaks easily and isn't noticed quickly: loading old saves, rules for damage and scores, jumps at the last moment. Whether the game is fun, you can only find out by playing.
 
 ## Hot reload
 
@@ -182,6 +290,7 @@ All of these were produced in tests with MonoGame 3.8.6.
 | `ArgumentException: elementCount is not the right size, elementCount * sizeof(T) is 40, but data size is 64.` | `SetData` with an array that doesn't match the texture's size | Use an array of `width * height` elements. |
 | `ArgumentOutOfRangeException: Texture width must be greater than zero (Parameter 'width')` | A texture or render target of size zero, for example computed from a size that wasn't set yet | Check the size before creating it. |
 | `InvalidOperationException: Collection was modified; enumeration operation may not execute.` | Adding to or removing from a list inside a `foreach` over it | See [Architecture](architecture.html). |
+| `KeyNotFoundException: The given key 'Run' was not present in the dictionary.` | Asking for a name that doesn't exist, such as an animation called `run`. Capitals matter | Copy the name exactly, or keep names in constants. |
 | `IndexOutOfRangeException: Index was outside the bounds of the array.` | An index past the end, such as a tile position outside the map | Check the bounds before using the index. |
 | `InvalidOperationException: An error occurred while preparing to draw...` | 3D vertices without the data the effect needs, such as normals for lighting | See [3D basics](3d-basics.html). |
 | `MGFXC0001: MGFXC effect compiler requires a valid Wine installation...` | Building shaders for DesktopGL on macOS or Linux | Install Wine, as in [Setup](setup.html), or use DesktopVK. |
@@ -198,12 +307,16 @@ One trap that produces no error at all: names in `Content.Load` are case-sensiti
 | Testing only Debug builds | Test the Release build before publishing; timing and optimizations differ. |
 | Breakpoints in `Update` that stop every frame | Add a condition, or use a logpoint. |
 | Leaving debug keys in the finished game | Put them behind `#if DEBUG`, or a setting players can't change by accident. |
+| Passing a property to a slider, which gives the error `CS0206` | `ref` needs a field or a local variable. |
+| Testing the same thing by hand after every change | Write a [test](#automated-tests) for it. |
 
 ## Exercises
 
 1. Make a deliberate `NullReferenceException` by drawing a texture before it's loaded. Read the stack trace and find the line from it alone.
 2. Add `DebugView` to a game with collisions, and draw every hitbox in a colour that shows whether it's touching something.
 3. Add the freeze and step keys, and use them to watch a collision frame by frame.
-4. Start your game with `dotnet watch`, and tune the player's speed and jump while playing.
-5. Add the crash log to your game. Make it crash on purpose with a key, and find the log file.
-6. If you're on Windows or Linux, capture a frame with RenderDoc and find the draw call for your player sprite.
+4. Add the tuning panel, and find the run speed and jump speed you like best. Then add a slider for the time scale from [Game feel](game-feel.html#hitstop-and-slow-motion).
+5. Start your game with `dotnet watch`, and change how an enemy moves while the game is running.
+6. Write a test for jump buffering: a jump pressed 3 frames before landing works, and one pressed 8 frames before doesn't.
+7. Add the crash log to your game. Make it crash on purpose with a key, and find the log file.
+8. If you're on Windows or Linux, capture a frame with RenderDoc and find the draw call for your player sprite.

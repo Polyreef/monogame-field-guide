@@ -1,38 +1,39 @@
+using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
 
 namespace BrickBreaker;
 
 // [snippet:Paddle]
-/// <summary>
-/// The player's paddle. Moves left and right with the keyboard, a gamepad or the mouse.
-/// </summary>
+/// <summary>The player's paddle, for the keyboard, a gamepad or the mouse.</summary>
 public class Paddle
 {
-    public const float Speed = 720f;              // pixels per second
+    private const float Speed = 720f;              // pixels per second
 
     private readonly Texture2D _texture;
-    // the centre of the paddle's top edge
-    public Vector2 Position;
-    public int Width => _texture.Width * BrickBreakerGame.Scale;
-    public int Height => _texture.Height * BrickBreakerGame.Scale;
+    public Vector2 Position;                       // the middle of its top edge
+    public float Dip;                              // draws it this much lower
 
     public Paddle(Texture2D texture) => _texture = texture;
 
-    public Rectangle Bounds =>
-        new Rectangle((int)(Position.X - Width / 2f), (int)Position.Y, Width, Height);
+    public float Width => _texture.Width * BrickBreakerGame.Scale;
+    public float Height => _texture.Height * BrickBreakerGame.Scale;
 
-    public void Update(float dt, bool mouseControl)
+    public BoundingBox2D Bounds => BoundingBox2D.CreateFromPositionAndSize(
+        new Vector2(Position.X - Width / 2f, Position.Y), new Vector2(Width, Height));
+
+    public void Update(float dt, float mouseX)
     {
-        // Keyboard and gamepad: move at a fixed speed.
-        Position.X += Input.Movement().X * Speed * dt;
+        // Keyboard and gamepad: move at a certain speed.
+        Position.X += Controls.Movement() * Speed * dt;
 
-        // Mouse: follow the pointer, but only when it actually moves,
-        // so a mouse resting on the desk doesn't fight the keyboard.
-        if (mouseControl && Input.MouseDelta.X != 0)
-            Position.X = Input.MousePosition.X;
+        // Mouse: go where the pointer is, but only when it moves, so that a mouse
+        // lying on the desk doesn't hold the paddle in place.
+        if (MouseCondition.PointerDelta.X != 0)
+            Position.X = mouseX;
 
-        // Keep the paddle inside the playfield.
+        // Stay between the walls.
         float half = Width / 2f;
         Position.X = MathHelper.Clamp(Position.X, BrickBreakerGame.PlayfieldLeft + half,
             BrickBreakerGame.PlayfieldRight - half);
@@ -40,7 +41,8 @@ public class Paddle
 
     public void Draw(SpriteBatch batch)
     {
-        batch.Draw(_texture, Bounds, Color.White);
+        batch.Draw(_texture, Bounds.Min + new Vector2(0f, Dip), null, Color.White, 0f,
+            Vector2.Zero, BrickBreakerGame.Scale, SpriteEffects.None, 0f);
     }
 }
 // [/snippet:Paddle]

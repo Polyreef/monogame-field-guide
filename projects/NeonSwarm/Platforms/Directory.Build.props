@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!-- StreakModifier in Source/World/Effects.cs uses pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Extended" Version="6.1.1" />
+    <PackageReference Include="Apos.Input" Version="3.2.2" />
+    <PackageReference Include="Gum.MonoGame" Version="2026.12.2.1" />
+    <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.2.1" />
+    <PackageReference Include="FontStashSharp.MonoGame" Version="1.6.2" />
+  </ItemGroup>
+</Project>

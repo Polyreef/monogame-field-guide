@@ -1,0 +1,20 @@
+# Little Blue Hood as it stands at the end of part 1: the finished game's source without
+# what part 2 adds, plus the stand-ins that part 1 asks you to write.
+copy projects/LittleBlueHood/Source
+delete Progress.cs
+delete Core/JsonFile.cs
+delete Core/ScreenManagerExtensions.cs
+delete Core/ScreenShake.cs
+delete Core/SoundManager.cs
+delete Core/UiScreen.cs
+delete Screens/DoneScreen.cs
+delete Screens/MenuScreen.cs
+delete Screens/PauseScreen.cs
+delete Screens/TitleScreen.cs
+delete UI/Hud.cs
+delete UI/Theme.cs
+file LittleBlueHoodGame.cs LittleBlueHoodGame.cs
+file Screens/PlayScreen.cs PlayScreen.cs
+region Screens/PlayScreen.cs MoveCamera ../../projects/LittleBlueHood/Source/Screens/PlayScreen.cs MoveCamera
+file World/Effects.cs Effects.cs
+region World/LevelView.cs Light Stubs.cs Light

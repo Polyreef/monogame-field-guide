@@ -13,11 +13,13 @@ Save **data**, not game objects. A save file says "level 3, 12,450 points, at th
 
 Keep progress and **settings** in separate files. Settings, such as the volume and the controls, belong to the player rather than to one playthrough: they should survive starting a new game and apply to every save slot.
 
-```csharp file="snippets/saving/SaveData.cs" region="SaveData" title="SaveData.cs"
+```csharp file="snippets/saving/SaveData.cs" region="SaveData"
 ```
 
 ```csharp file="snippets/saving/SaveData.cs" region="Settings"
 ```
+
+`KeyMap` holds the player's own keys. Its `GameAction` and `Controls` come from the [Input chapter](input.html#rebinding). If players can't change the keys in your game, leave the property out.
 
 `System.Text.Json` saves public **properties**, the members with `{ get; set; }`, and ignores fields unless told otherwise. That's why these classes use properties throughout.
 
@@ -82,7 +84,7 @@ It's registered in the `Converters` list of the context. Write similar converter
 
 Writing a file isn't instantaneous. If the game crashes, the computer loses power or the player kills the game while a save is being written, the file can end up half-written, and the save is lost. The fix is to write the new data under a temporary name and then **move** it over the old file. Replacing one file with another by moving it is a quick, all-or-nothing operation, so at every moment there's one complete save. Keeping the previous save as a backup handles the rarer case of a file that's damaged in some other way:
 
-```csharp file="snippets/saving/SaveSystem.cs" region="JsonFile" title="SaveSystem.cs"
+```csharp file="snippets/saving/SaveSystem.cs" region="JsonFile" title="JsonFile.cs"
 ```
 
 I tested each situation:
@@ -116,21 +118,31 @@ Settings use the same system. Load them first, before anything that depends on t
 ```csharp file="snippets/saving/SavingGame.cs" region="Startup"
 ```
 
-With string enums, key bindings are readable, and players can even edit them by hand:
+The `KeyMap` belongs to the `Controls` class from the [Input](input.html#rebinding) chapter. It's saved with the names of the actions and keys, so players can even edit the file by hand. This is the file of a game with three actions:
 
-```json
+```json title="settings.json"
 {
   "MusicVolume": 0.6,
   "SoundVolume": 0.8,
   "Fullscreen": true,
   "ShakeStrength": 1,
-  "Controls": {
-    "Jump": "Z",
-    "Left": "Left",
-    "Right": "Right"
+  "KeyMap": {
+    "Left": [
+      "A",
+      "Left"
+    ],
+    "Right": [
+      "D",
+      "Right"
+    ],
+    "Jump": [
+      "Z"
+    ]
   }
 }
 ```
+
+New actions are no problem for old files, because `Controls` adds the default keys of any that are missing. Removing or renaming one is: a file with an unknown action can't be read any more, so the game goes back to the default settings.
 
 Save settings as soon as the player changes them, not when the game exits: if the game crashes later, the player's choices are still kept.
 

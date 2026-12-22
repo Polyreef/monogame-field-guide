@@ -20,35 +20,35 @@ For most data, it isn't. A JSON file copied with `IncludeCopy` and read with `Sy
 ## How the pieces fit
 
 <figure class="fig diagram">
-<svg viewBox="0 0 690 130" role="img" aria-label="Six boxes in a row, joined by arrows. The level1.level text file goes to the Importer, which makes an array of lines. The Processor turns them into a LevelContent object. The Writer saves binary data. These three run in the content builder, when you build. An arrow labelled .xnb goes to the Reader, which turns the data into a Level object, in the game, when it runs, through Content.Load.">
+<svg viewBox="0 0 762 122" role="img" aria-label="Six boxes in a row, joined by arrows. The level1.level text file goes to the Importer, which makes an array of lines. The Processor turns them into a LevelContent object. The Writer saves binary data. These three run in the content builder, when you build. An arrow labelled .xnb goes to the Reader, which turns the data into a Level object, in the game, when it runs, through Content.Load.">
 <defs><marker id="ce-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
-<path class="line" d="M118 38 L118 32 L408 32 L408 38 M478 38 L478 32 L678 32 L678 38"/>
-<text x="263" y="22" text-anchor="middle" class="small">Content builder: when you build</text>
-<text x="578" y="22" text-anchor="middle" class="small">Game: when it runs</text>
-<rect class="box" x="8" y="56" width="90" height="50" rx="6"/>
-<text x="53" y="77" text-anchor="middle" class="small">level1.level</text>
-<text x="53" y="96" text-anchor="middle" class="small">text</text>
-<rect class="box hot" x="118" y="56" width="90" height="50" rx="6"/>
-<text x="163" y="77" text-anchor="middle">Importer</text>
-<text x="163" y="96" text-anchor="middle" class="small">string[]</text>
-<rect class="box hot" x="218" y="56" width="90" height="50" rx="6"/>
-<text x="263" y="77" text-anchor="middle">Processor</text>
-<text x="263" y="96" text-anchor="middle" class="small">LevelContent</text>
-<rect class="box hot" x="318" y="56" width="90" height="50" rx="6"/>
-<text x="363" y="77" text-anchor="middle">Writer</text>
-<text x="363" y="96" text-anchor="middle" class="small">bytes</text>
-<rect class="box warm" x="478" y="56" width="90" height="50" rx="6"/>
-<text x="523" y="77" text-anchor="middle">Reader</text>
-<text x="523" y="96" text-anchor="middle" class="small">bytes to Level</text>
-<rect class="box warm" x="588" y="56" width="90" height="50" rx="6"/>
-<text x="633" y="77" text-anchor="middle">Level</text>
-<text x="633" y="96" text-anchor="middle" class="small">Content.Load</text>
-<path class="line" d="M98 81 L115 81" marker-end="url(#ce-arr)"/>
-<path class="line" d="M208 81 L215 81" marker-end="url(#ce-arr)"/>
-<path class="line" d="M308 81 L315 81" marker-end="url(#ce-arr)"/>
-<path class="line" d="M408 81 L475 81" marker-end="url(#ce-arr)"/>
-<text x="443" y="73" text-anchor="middle" class="mono">.xnb</text>
-<path class="line" d="M568 81 L585 81" marker-end="url(#ce-arr)"/>
+<path class="line" d="M130 38 L130 32 L468 32 L468 38 M530 38 L530 32 L754 32 L754 38"/>
+<text x="299" y="22" text-anchor="middle" class="small">Content builder: when you build</text>
+<text x="642" y="22" text-anchor="middle" class="small">Game: when it runs</text>
+<rect class="box" x="8" y="56" width="102" height="50" rx="6"/>
+<text x="59" y="77" text-anchor="middle" class="small">level1.level</text>
+<text x="59" y="96" text-anchor="middle" class="small">text</text>
+<rect class="box hot" x="130" y="56" width="102" height="50" rx="6"/>
+<text x="181" y="77" text-anchor="middle">Importer</text>
+<text x="181" y="96" text-anchor="middle" class="small">string[]</text>
+<rect class="box hot" x="248" y="56" width="102" height="50" rx="6"/>
+<text x="299" y="77" text-anchor="middle">Processor</text>
+<text x="299" y="96" text-anchor="middle" class="small">LevelContent</text>
+<rect class="box hot" x="366" y="56" width="102" height="50" rx="6"/>
+<text x="417" y="77" text-anchor="middle">Writer</text>
+<text x="417" y="96" text-anchor="middle" class="small">bytes</text>
+<rect class="box warm" x="530" y="56" width="102" height="50" rx="6"/>
+<text x="581" y="77" text-anchor="middle">Reader</text>
+<text x="581" y="96" text-anchor="middle" class="small">bytes to Level</text>
+<rect class="box warm" x="652" y="56" width="102" height="50" rx="6"/>
+<text x="703" y="77" text-anchor="middle">Level</text>
+<text x="703" y="96" text-anchor="middle" class="small">Content.Load</text>
+<path class="line" d="M110 81 L127 81" marker-end="url(#ce-arr)"/>
+<path class="line" d="M232 81 L245 81" marker-end="url(#ce-arr)"/>
+<path class="line" d="M350 81 L363 81" marker-end="url(#ce-arr)"/>
+<path class="line" d="M468 81 L527 81" marker-end="url(#ce-arr)"/>
+<text x="498" y="73" text-anchor="middle" class="mono">.xnb</text>
+<path class="line" d="M632 81 L649 81" marker-end="url(#ce-arr)"/>
 </svg>
 <figcaption>The importer, processor and writer run in the content builder; the reader runs in the game. The .xnb file connects them.</figcaption>
 </figure>
@@ -115,7 +115,7 @@ In the game project:
 ```csharp file="snippets/content-extensions/Level.cs" region="Level" title="Level.cs"
 ```
 
-The reader must read exactly what the writer wrote, in the same order and with the same types: a `ReadInt32` where the writer wrote a `short` would read the wrong bytes, and everything after it would be wrong too. Then the level loads like any other content:
+The reader must read exactly what the writer wrote, in the same order and with the same types: a `ReadInt32` where the writer wrote a `short` would read the wrong bytes, and everything after it would be wrong too. Then the level loads like any other content. `CreateMap` from the Tilemaps chapter's [`TextLevel`](tilemaps.html#levels-in-text-files) makes an empty map, and the loop puts in the tiles:
 
 ```csharp file="snippets/content-extensions/LevelGame.cs" region="Usage"
 ```

@@ -10,6 +10,8 @@
 /// </remarks>
 
 using Microsoft.Xna.Framework.Content.Pipeline;
+using MonoGame.Extended.Content.Pipeline.Tilemaps;
+using MonoGame.Extended.Content.Pipeline.Tilemaps.Tiled;
 using MonoGame.Framework.Content.Pipeline.Builder;
 
 
@@ -44,32 +46,11 @@ public class Builder : ContentBuilder
     {
         var content = new ContentCollection();
 
-        // No content is imported by default.
-        // Define your content collection rules here.
-        //
-        //   https://docs.monogame.net/articles/getting_started/content_pipeline/content_builder_project.html?#creating-your-contentcollection
-        //
-        // Examples:
-        //
-        // Import all content in the Assets folder using the default importer for their file type.
-        // content.Include<WildcardRule>("*");
-        //
-        // Only copy content from the assets folder rather than build it with the pipeline.
-        // content.IncludeCopy<WildcardRule>("*.json");
-        // 
-        // Exclude assets that match the pattern., only required overriding a default import behavior.
-        // content.Exclude<WildcardRule>("Font/*.txt");
-        //
-        // Include a specific asset with processor parameters.
-        // content.Include("Models/character.glb", new FbxImporter(),
-        //    new MeshAnimatedModelProcessor()
-        //    {
-        //        Scale = 100.0f
-        //    }
-        // );
-
         content.Include<WildcardRule>("*");
-        content.Exclude<WildcardRule>("Fonts/*.ttf");
+        // Built into SpriteFonts through the .spritefont files, and copied for the libraries.
+        content.IncludeCopy<WildcardRule>("Fonts/*.ttf");
+        content.Include<WildcardRule>("Maps/*.tmx", new TiledTilemapImporter(), new TilemapProcessor());
+        content.Exclude<WildcardRule>("Maps/*.tsx");
         content.Exclude<WildcardRule>("Fonts/*.txt");
         content.Include<WildcardRule>("Sprites/*.png", new Microsoft.Xna.Framework.Content.Pipeline.TextureImporter(),
             new Microsoft.Xna.Framework.Content.Pipeline.Processors.TextureProcessor { ColorKeyEnabled = false });

@@ -134,38 +134,4 @@ public partial class Game1
         }
         _sb.End();
     }
-
-    private void TextEffects()
-    {
-        GraphicsDevice.Clear(Paper);
-        var sky = new Color(100, 149, 237);
-        _sb.Begin(samplerState: SamplerState.PointClamp);
-        // left column: plain, shadow, outline on a coloured panel
-        Rect(new Rectangle(30, 30, 450, 250), sky);
-        _sb.DrawString(_title, "Plain", new Vector2(60, 50), Color.White);
-        Text.TextHelpers.DrawShadowed(_sb, _title, "Shadow", new Vector2(60, 120), Color.White, Ink * 0.6f, 4);
-        Text.TextHelpers.DrawOutlined(_sb, _title, "Outline", new Vector2(60, 190), new Color(255, 214, 90), Ink, 3);
-        Label("DrawString", new Vector2(285, 66), Color.White);
-        Label("DrawShadowed", new Vector2(285, 136), Color.White);
-        Label("DrawOutlined", new Vector2(285, 206), Color.White);
-
-        // middle: centred text with its measured box and the origin
-        string word = "Centred";
-        Vector2 center = new Vector2(620, 150);
-        Vector2 size = _title.MeasureString(word);
-        var box = new Rectangle((int)(center.X - MathF.Round(size.X / 2)), (int)(center.Y - MathF.Round(size.Y / 2)), (int)size.X, (int)size.Y);
-        Frame(box, sky, 2);
-        Text.TextHelpers.DrawCentered(_sb, _title, word, center, Ink);
-        Dot(center, Color.Tomato, 8);
-        Label("origin = size / 2", new Vector2(620, 296), Ink, center: true);
-
-        // right: wrapped paragraph in a fixed width box
-        var wrapBox = new Rectangle(820, 30, 250, 250);
-        Rect(wrapBox, Color.White);
-        Frame(wrapBox, new Color(200, 205, 225), 2);
-        string para = Text.TextHelpers.Wrap(_hud, "Wrap() breaks this sentence into lines that fit inside the box, measuring each word with MeasureString.", wrapBox.Width - 24);
-        _sb.DrawString(_hud, para, new Vector2(wrapBox.X + 12, wrapBox.Y + 12), Ink);
-        Label("Wrap(font, text, 226)", new Vector2(wrapBox.Center.X, 296), Ink, center: true);
-        _sb.End();
-    }
 }

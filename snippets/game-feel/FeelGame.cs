@@ -1,74 +1,51 @@
+// The example of the game feel chapter: run, jump, and hit the slime with H.
 using System;
 using System.Collections.Generic;
+using CollisionChapter;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MonoGame.Extended;
+using MonoGame.Extended.ViewportAdapters;
 
 namespace GameFeel;
 
-public class Camera2D
-{
-    public Vector2 Position, Offset;
-    public float Rotation;
-}
-
-/// <summary>The Collision chapter's player, reduced to what this example needs.</summary>
-public class Body
-{
-    public Vector2 Position, Velocity;
-    public bool OnGround;
-
-    public Rectangle Hitbox =>
-        new Rectangle((int)Position.X + 3, (int)Position.Y + 2, 10, 14);
-
-    public void MoveAndCollide(float dt, IReadOnlyList<Rectangle> solids)
-    {
-        Position.X += Velocity.X * dt;
-        foreach (Rectangle solid in solids)
-        {
-            Rectangle box = Hitbox;
-            if (!box.Intersects(solid)) continue;
-            if (Velocity.X > 0f) Position.X -= box.Right - solid.Left;
-            else if (Velocity.X < 0f) Position.X += solid.Right - box.Left;
-            Velocity.X = 0f;
-        }
-        Position.Y += Velocity.Y * dt;
-        foreach (Rectangle solid in solids)
-        {
-            Rectangle box = Hitbox;
-            if (!box.Intersects(solid)) continue;
-            if (Velocity.Y > 0f) Position.Y -= box.Bottom - solid.Top;
-            else if (Velocity.Y < 0f) Position.Y += solid.Bottom - box.Top;
-            Velocity.Y = 0f;
-        }
-        Rectangle body = Hitbox;
-        var feet = new Rectangle(body.X, body.Bottom, body.Width, 1);
-        OnGround = false;
-        foreach (Rectangle solid in solids)
-            if (feet.Intersects(solid)) OnGround = true;
-    }
-}
-
 public class FeelGame : Game
 {
+    // [snippet:Rest]
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private Texture2D _enemy, _enemyWhite, _hero;
+    private BoxingViewportAdapter _viewport;
+    private OrthographicCamera _camera;
+    private Texture2D _hero, _enemy, _enemyWhite;
+
     private readonly PlatformerController _player = new();
-    private readonly Squash _squash = new();
+    private readonly Player _body = new() { Position = new Vector2(80f, 100f) };
+    private readonly List<Rectangle> _solids = new()
+    {
+        new Rectangle(0, 230, 480, 40),       // the floor
+        new Rectangle(180, 190, 80, 12),      // a platform
+    };
     private readonly ScreenShake _shake = new();
-    private readonly Camera2D _camera = new();
-    private Vector2 _feet;
-    private float _flash;
+    private readonly Squash _squash = new();
+    private float _flash;                     // 1 when the enemy is hit, fading to 0
     private bool _wasOnGround;
-    private KeyboardState _keys, _previousKeys;
-    private readonly Body _body = new();
-    private readonly List<Rectangle> _solids = new();
+    private KeyboardState _previousKeys;
 
     public FeelGame()
     {
         _graphics = new GraphicsDeviceManager(this);
+        _graphics.PreferredBackBufferWidth = 960;
+        _graphics.PreferredBackBufferHeight = 540;
         Content.RootDirectory = "Content";
+    }
+
+    protected override void Initialize()
+    {
+        base.Initialize();
+        _viewport = new BoxingViewportAdapter(Window, GraphicsDevice, 480, 270);
+        _camera = new OrthographicCamera(_viewport);
+        _player.Jumped += _squash.Jump;
     }
 
     protected override void LoadContent()
@@ -79,8 +56,8 @@ public class FeelGame : Game
         _enemy = Content.Load<Texture2D>("Sprites/slime");
         _enemyWhite = Silhouette.Create(GraphicsDevice, _enemy);
         // [/snippet:LoadSilhouette]
-        _player.Jumped += _squash.Jump;
     }
+    // [/snippet:Rest]
 
     // [snippet:TimeControl]
     private float _hitstop;                   // seconds left to freeze the action
@@ -98,8 +75,6 @@ public class FeelGame : Game
 
         UpdateWorld(dt);
         _shake.Update(realDt);                // ...but the shake and the UI keep going
-        _camera.Offset = _shake.Offset;
-        _camera.Rotation = _shake.Angle;
 
         base.Update(gameTime);
     }
@@ -124,48 +99,59 @@ public class FeelGame : Game
     }
     // [/snippet:WithCollision]
 
+    // [snippet:Rest]
     private void UpdateWorld(float dt)
     {
-        _previousKeys = _keys;
-        _keys = Keyboard.GetState();
+        KeyboardState keys = Keyboard.GetState();
         float move = 0f;
-        if (_keys.IsKeyDown(Keys.Left)) move -= 1f;
-        if (_keys.IsKeyDown(Keys.Right)) move += 1f;
-        bool jumpPressed = _keys.IsKeyDown(Keys.Space) && _previousKeys.IsKeyUp(Keys.Space);
-        _player.Update(dt, move, jumpPressed, _keys.IsKeyDown(Keys.Space));
+        if (keys.IsKeyDown(Keys.Left)) move -= 1f;
+        if (keys.IsKeyDown(Keys.Right)) move += 1f;
+        bool jumpHeld = keys.IsKeyDown(Keys.Space);
+        bool jumpPressed = jumpHeld && _previousKeys.IsKeyUp(Keys.Space);
+        UpdatePlayer(dt, move, jumpPressed, jumpHeld);
 
-        // A flat floor at y = 300 instead of MoveAndCollide, to keep this short.
-        _feet += _player.Velocity * dt;
-        _player.OnGround = _feet.Y >= 300f;
-        if (_player.OnGround)
-        {
-            _feet.Y = 300f;
-            _player.Velocity.Y = MathF.Min(_player.Velocity.Y, 0f);
-        }
+        // H hits the slime, wherever the hero is. A real game would check a sword.
+        if (keys.IsKeyDown(Keys.H) && _previousKeys.IsKeyUp(Keys.H))
+            OnEnemyHit();
+        _previousKeys = keys;
 
         // [snippet:Landing]
-        if (_player.OnGround && !_wasOnGround)
+        if (_body.OnGround && !_wasOnGround)
             _squash.Land();                   // also a good moment for dust and a sound
-        _wasOnGround = _player.OnGround;
+        _wasOnGround = _body.OnGround;
         _squash.Update(dt);
         _flash = MathF.Max(0f, _flash - dt / 0.15f);   // fades out over 0.15 seconds
         // [/snippet:Landing]
-        if (_keys.IsKeyDown(Keys.H) && _previousKeys.IsKeyUp(Keys.H))
-            OnEnemyHit();
     }
 
     protected override void Draw(GameTime gameTime)
     {
+        _viewport.Reset();
         GraphicsDevice.Clear(Color.CornflowerBlue);
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
-        _squash.Draw(_spriteBatch, _hero, _feet, Color.White);
-        Vector2 position = new Vector2(200, 288);
+
+        // [snippet:ApplyShake]
+        _spriteBatch.Begin(samplerState: SamplerState.PointClamp,
+            transformMatrix: _camera.GetShakenViewMatrix(_viewport, _shake.Offset,
+                _shake.Angle));
+        // [/snippet:ApplyShake]
+        foreach (Rectangle solid in _solids)
+            _spriteBatch.FillRectangle(solid, Color.DarkOliveGreen);
+
+        // The position is the top-left corner of the 16 x 16 sprite. Whole pixels,
+        // like the hitbox, so the hero doesn't bob while standing.
+        var feet = new Vector2((int)_body.Position.X + 8, (int)_body.Position.Y + 16);
+        _squash.Draw(_spriteBatch, _hero, feet, Color.White);
+
+        var position = new Vector2(360f, 218f);
         // [snippet:Flash]
-        _spriteBatch.Draw(_enemy, position, Color.White);
-        if (_flash > 0f)                      // 1 when hit, fading to 0
-            _spriteBatch.Draw(_enemyWhite, position, Color.White * _flash);
+        var frame = new Rectangle(0, 0, 16, 12);      // the sheet's first frame
+        _spriteBatch.Draw(_enemy, position, frame, Color.White);
+        if (_flash > 0f)                              // 1 when hit, fading to 0
+            _spriteBatch.Draw(_enemyWhite, position, frame, Color.White * _flash);
         // [/snippet:Flash]
         _spriteBatch.End();
+
         base.Draw(gameTime);
     }
+    // [/snippet:Rest]
 }

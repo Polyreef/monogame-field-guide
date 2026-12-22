@@ -1,0 +1,5 @@
+MonoGame.Extended
+Apos.Input
+Gum.MonoGame
+KernSmith.MonoGameGum
+FontStashSharp.MonoGame

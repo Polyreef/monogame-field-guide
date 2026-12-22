@@ -1,11 +1,13 @@
 # Neon Swarm as it stands at the end of part 1: the finished game's source without
 # what parts 2 and 3 add, plus the stand-ins that part 1 asks you to write.
 copy projects/NeonSwarm/Source
-delete Scenes/AutoPilotScene.cs
+delete Screens/AutoPilotScreen.cs
+delete UI/Hud.cs
 delete World/Ship.cs
 delete World/Bullets.cs
 delete World/Enemies.cs
 delete World/Waves.cs
 delete World/Effects.cs
-file Scenes/PlayScene.cs PlayScene.cs
-region NeonSwarmGame.cs FirstScene FirstScene.cs FirstScene
+delete World/ScorePopups.cs
+file Screens/PlayScreen.cs PlayScreen.cs
+region NeonSwarmGame.cs FirstScreen FirstScreen.cs FirstScreen

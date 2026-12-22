@@ -6,9 +6,6 @@ namespace Saving;
 public class SavingGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private SaveData _save;
-    private Settings _settings;
-    private bool _canContinue;
 
     public SavingGame()
     {
@@ -17,6 +14,10 @@ public class SavingGame : Game
     }
 
     // [snippet:Startup]
+    private Settings _settings;
+    private SaveData _save;
+    private bool _canContinue;
+
     protected override void Initialize()
     {
         _settings = SaveSystem.LoadSettings();          // defaults on the first run

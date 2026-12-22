@@ -154,16 +154,17 @@
   /* ---------------------------------------------------------------------
      Easing curves
      --------------------------------------------------------------------- */
+  // The names are the ones in MonoGame.Extended's EasingFunctions.
   const EASINGS = {
     Linear: { f: (t) => t, code: "t" },
-    QuadIn: { f: (t) => t * t, code: "t * t" },
-    QuadOut: { f: (t) => 1 - (1 - t) * (1 - t), code: "1f - (1f - t) * (1f - t)" },
-    QuadInOut: { f: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2), code: "t < 0.5f ? 2f * t * t : 1f - MathF.Pow(-2f * t + 2f, 2f) / 2f" },
+    QuadraticIn: { f: (t) => t * t, code: "t * t" },
+    QuadraticOut: { f: (t) => 1 - (1 - t) * (1 - t), code: "1f - (1f - t) * (1f - t)" },
+    QuadraticInOut: { f: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2), code: "t < 0.5f ? 2f * t * t : 1f - MathF.Pow(-2f * t + 2f, 2f) / 2f" },
     CubicOut: { f: (t) => 1 - Math.pow(1 - t, 3), code: "1f - MathF.Pow(1f - t, 3f)" },
     SineInOut: { f: (t) => -(Math.cos(Math.PI * t) - 1) / 2, code: "-(MathF.Cos(MathF.PI * t) - 1f) / 2f" },
     BackOut: { f: (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }, code: "1f + 2.70158f * MathF.Pow(t - 1f, 3f) + 1.70158f * MathF.Pow(t - 1f, 2f)" },
     ElasticOut: { f: (t) => (t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1), code: "t == 0f ? 0f : t == 1f ? 1f : MathF.Pow(2f, -10f * t) * MathF.Sin((t * 10f - 0.75f) * (2f * MathF.PI / 3f)) + 1f" },
-    BounceOut: { f: bounceOut, code: "BounceOut(t) // see the full function below" },
+    BounceOut: { f: bounceOut, code: "EasingFunctions.BounceOut(t)   // four parabolas, each lower than the last" },
   };
   function bounceOut(t) {
     const n1 = 7.5625, d1 = 2.75;
@@ -177,7 +178,7 @@
     const W = 520, H = 260;
     const [canvas, ctx] = hiDpiCanvas(W, H);
     const code = el("pre", { class: "demo-code", "aria-live": "polite" });
-    let name = "QuadOut", start = performance.now();
+    let name = "QuadraticOut", start = performance.now();
     const [selWrap, sel] = select("easing", Object.keys(EASINGS).map((k) => [k, k]), () => { name = sel.value; start = performance.now(); });
     sel.value = name;
     const replay = el("button", { type: "button", class: "demo-btn", onclick: () => { start = performance.now(); } }, "Replay");
@@ -272,6 +273,11 @@
       const r = canvas.getBoundingClientRect();
       return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
     }
+    function moveTo(x, y) {
+      box.x = Math.max(0, Math.min(W - box.w, x));
+      box.y = Math.max(0, Math.min(H - box.h, y));
+      draw();
+    }
     canvas.addEventListener("pointerdown", (e) => {
       const p = pos(e);
       if (p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h) {
@@ -282,17 +288,16 @@
     canvas.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const p = pos(e);
-      box.x = Math.max(0, Math.min(W - box.w, p.x - dragging.dx));
-      box.y = Math.max(0, Math.min(H - box.h, p.y - dragging.dy));
-      draw();
+      moveTo(p.x - dragging.dx, p.y - dragging.dy);
     });
     canvas.addEventListener("pointerup", () => { dragging = null; });
+    canvas.addEventListener("pointercancel", () => { dragging = null; });
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Drag the blue box over the brown wall. Arrow keys also move it.");
     canvas.addEventListener("keydown", (e) => {
       const step = e.shiftKey ? 10 : 2;
       const m = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
-      if (m) { e.preventDefault(); box.x += m[0]; box.y += m[1]; draw(); }
+      if (m) { e.preventDefault(); moveTo(box.x + m[0], box.y + m[1]); }
     });
     root.append(el("div", { class: "demo-stage" }, canvas), el("div", { class: "demo-controls" }, toggle), info);
     draw();
@@ -461,92 +466,100 @@
   }
 
   /* ---------------------------------------------------------------------
-     Particle playground: the same settings as the ParticleSettings class
+     Particle playground: MonoGame.Extended's particle emitter
      --------------------------------------------------------------------- */
+  // The chapter's four effects. The "auto" ones trigger "rate" times a second, the others
+  // when asked. Colours change in HSL, as in the library.
   const PARTICLE_PRESETS = {
-    fire: { rate: 120, life: [0.5, 1], speed: [30, 90], dir: -90, spread: 20, radius: 10, gravity: -60, drag: 0.5, size: [0.5, 0.1], spin: 0, c0: "#c86e28", a0: 1, c1: "#5a0f05", fade: false, additive: true, align: false, emit: true, burst: 60 },
-    smoke: { rate: 30, life: [2, 3], speed: [30, 60], dir: -90, spread: 30, radius: 6, gravity: 0, drag: 0.3, size: [0.5, 1.6], spin: 1, c0: "#9696a0", a0: 0.45, c1: "#000000", fade: true, additive: false, align: false, emit: true, burst: 40 },
-    explosion: { rate: 50, life: [0.4, 0.9], speed: [60, 360], dir: -90, spread: 360, radius: 0, gravity: 0, drag: 3, size: [0.45, 0], spin: 0, c0: "#ffbe5a", a0: 1, c1: "#c8280a", fade: false, additive: true, align: false, emit: false, burst: 90 },
-    sparks: { rate: 50, life: [0.4, 0.9], speed: [150, 400], dir: -90, spread: 120, radius: 0, gravity: 700, drag: 0, size: [0.15, 0.05], spin: 0, c0: "#ffe68c", a0: 1, c1: "#ff7828", fade: false, additive: true, align: true, emit: false, burst: 45 },
+    fire: { name: "fire", profile: "line", size: 26, dir: -90, spread: 25, auto: true, rate: 30, quantity: 4, life: 0.8, speed: [20, 120], gravity: -60, drag: 0, scale: [0.7, 0.1], opacity: 0.6, c0: "#e67828", c1: "#96140a", additive: true },
+    smoke: { name: "smoke", profile: "spray", size: 10, dir: -90, spread: 30, auto: true, rate: 30, quantity: 1, life: 2.5, speed: [30, 60], gravity: 0, drag: 0.3, scale: [0.5, 1.6], opacity: 0.35, c0: "#9696a0", c1: "#5a5a64", additive: false },
+    explosion: { name: "explosion", profile: "circle", size: 10, dir: -90, spread: 360, auto: false, rate: 2, quantity: 60, life: 0.6, speed: [20, 300], gravity: 0, drag: 3, scale: [0.9, 0.1], opacity: 0.8, c0: "#eb822d", c1: "#aa190a", additive: true },
+    sparks: { name: "sparks", profile: "spray", size: 10, dir: -90, spread: 120, auto: false, rate: 2, quantity: 40, life: 0.7, speed: [120, 400], gravity: 700, drag: 0, scale: [0.35, 0.1], opacity: 1, c0: "#ffe68c", c1: "#ff7828", additive: true },
   };
 
   function particlePlayground(root) {
-    const W = 520, H = 300, GLOW = 64, MAX = 2000;
+    const W = 520, H = 300, GLOW = 64, MAX = 2000, STEP = 1 / 60, SHADES = 16;
     const [canvas, ctx] = hiDpiCanvas(W, H);
     const info = el("pre", { class: "demo-code", "aria-live": "polite" });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lerp = (a, b, t) => a + (b - a) * t;
+    const between = (r) => lerp(r[0], r[1], Math.random());
     const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    let st = null, parts = [], toEmit = 0, burstTimer = 0, last = 0, running = false, visible = false;
+    let st = null, parts = [], next = 0, spare = 0, last = 0, running = false, visible = false;
     let sprites = [];
     const emitter = { x: W / 2, y: H * 0.7 };
 
-    // The glow texture: the same formula as the starter pack's glow.png.
-    const glow = document.createElement("canvas");
-    glow.width = glow.height = GLOW;
-    {
-      const g = glow.getContext("2d"), img = g.createImageData(GLOW, GLOW);
+    // Red, green and blue to hue (degrees), saturation and lightness.
+    function hsl(h) {
+      const [r, g, b] = hex(h).map((v) => v / 255), max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const l = (max + min) / 2, d = max - min;
+      if (d === 0) return [0, 0, l];
+      const hue = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [hue * 60, d / (1 - Math.abs(2 * l - 1)), l];
+    }
+
+    // The glow texture: the same formula as the starter pack's glow.png. With additive
+    // blending, premultiplied textures are multiplied by their alpha a second time.
+    function glowTexture(power) {
+      const c = document.createElement("canvas");
+      c.width = c.height = GLOW;
+      const g = c.getContext("2d"), img = g.createImageData(GLOW, GLOW);
       for (let y = 0; y < GLOW; y++) for (let x = 0; x < GLOW; x++) {
         const d = Math.hypot(x + 0.5 - GLOW / 2, y + 0.5 - GLOW / 2) / (GLOW / 2);
         const i = (y * GLOW + x) * 4;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-        img.data[i + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - d), 2.2));
+        img.data[i + 3] = Math.round(255 * Math.pow(Math.max(0, 1 - d), 2.2 * power));
       }
       g.putImageData(img, 0, 0);
+      return c;
     }
+    const glowAlpha = glowTexture(1), glowAdditive = glowTexture(2);
 
-    // Sixteen tinted copies of the glow, from ColorStart to ColorEnd, blended the way
-    // SpriteBatch blends premultiplied colours (additive = alpha set to zero).
+    // Tinted copies of the glow, from the start colour to the end colour.
     function buildSprites() {
-      sprites = [];
-      const s0 = hex(st.c0).map((v) => v * st.a0).concat(st.a0);
-      const s1 = st.fade ? [0, 0, 0, 0] : hex(st.c1).concat(1);
-      for (let k = 0; k < 16; k++) {
-        const col = s0.map((v, i) => lerp(v, s1[i], k / 15));
-        let [r, g, b] = col, a = 1;
-        if (!st.additive) {
-          a = col[3];
-          if (a < 0.004) { sprites.push(null); continue; }
-          r = Math.min(255, r / a); g = Math.min(255, g / a); b = Math.min(255, b / a);
-        }
+      const a = hsl(st.c0), b = hsl(st.c1);
+      sprites = Array.from({ length: SHADES }, (_, k) => {
+        const [h, s, l] = a.map((v, i) => lerp(v, b[i], k / (SHADES - 1)));
         const c = document.createElement("canvas");
         c.width = c.height = GLOW;
         const x = c.getContext("2d");
-        x.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+        x.fillStyle = `hsl(${h} ${s * 100}% ${l * 100}%)`;
         x.fillRect(0, 0, GLOW, GLOW);
         x.globalCompositeOperation = "destination-in";
-        x.globalAlpha = a;
-        x.drawImage(glow, 0, 0);
-        sprites.push(c);
-      }
+        x.drawImage(st.additive ? glowAdditive : glowAlpha, 0, 0);
+        return c;
+      });
     }
 
-    function spawn() {
-      if (parts.length >= MAX) return;
-      const angle = (st.dir + (Math.random() - 0.5) * st.spread) * Math.PI / 180;
-      const dist = st.radius * Math.sqrt(Math.random()), oa = Math.random() * Math.PI * 2;
-      const speed = lerp(st.speed[0], st.speed[1], Math.random());
-      parts.push({ x: emitter.x + Math.cos(oa) * dist, y: emitter.y + Math.sin(oa) * dist, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, life: lerp(st.life[0], st.life[1], Math.random()) });
-    }
-    const burst = () => { for (let i = 0; i < st.burst; i++) spawn(); };
-
-    function update(dt) {
-      if (st.emit) {
-        toEmit += st.rate * dt;
-        while (toEmit >= 1) { spawn(); toEmit -= 1; }
-      } else if (st.play) {
-        burstTimer -= dt;
-        if (burstTimer <= 0) { burst(); burstTimer = 1.6; }
+    // What the library's profiles do: a starting offset and a direction.
+    function release() {
+      const any = Math.random() * Math.PI * 2, dir = st.dir * Math.PI / 180;
+      let ox = 0, oy = 0, angle = any;
+      if (st.profile === "spray") angle = dir + (Math.random() - 0.5) * st.spread * Math.PI / 180;
+      else if (st.profile === "line") { ox = (Math.random() - 0.5) * st.size; angle = dir; }
+      else if (st.profile !== "point") {
+        const r = st.profile === "ring" ? st.size : Math.random() * st.size;
+        ox = Math.cos(any) * r;
+        oy = Math.sin(any) * r;
       }
-      const drag = Math.exp(-st.drag * dt);
-      for (let i = parts.length - 1; i >= 0; i--) {
-        const p = parts[i];
-        p.age += dt;
-        if (p.age >= p.life) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
+      const speed = between(st.speed);
+      return { x: emitter.x + ox, y: emitter.y + oy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0 };
+    }
+    function trigger() { for (let i = 0; i < st.quantity && parts.length < MAX; i++) parts.push(release()); }
+
+    function step() {
+      if (st.auto || st.play) {
+        next -= STEP;
+        if (next <= 0) { trigger(); next += st.auto ? 1 / st.rate : 1.6; }
+      }
+      parts = parts.filter((p) => p.age < st.life);
+      for (const p of parts) {
+        p.age += STEP;
+        p.x += p.vx * STEP;
+        p.y += p.vy * STEP;
+        const drag = 1 - st.drag * STEP;
         p.vx *= drag;
-        p.vy = (p.vy + st.gravity * dt) * drag;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
+        p.vy = p.vy * drag + st.gravity * STEP;
       }
     }
 
@@ -557,21 +570,18 @@
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = st.additive ? "lighter" : "source-over";
       for (const p of parts) {
-        const t = p.age / p.life, spr = sprites[Math.min(15, Math.round(t * 15))];
-        const size = lerp(st.size[0], st.size[1], t);
-        if (!spr || size <= 0) continue;
-        let sx = size, rot = 0;
-        if (st.align) { rot = Math.atan2(p.vy, p.vx); sx *= 1 + Math.hypot(p.vx, p.vy) / 100; }
-        const c = Math.cos(rot), s = Math.sin(rot);
-        ctx.setTransform(2 * c * sx, 2 * s * sx, -2 * s * size, 2 * c * size, 2 * p.x, 2 * p.y);
-        ctx.drawImage(spr, -GLOW / 2, -GLOW / 2);
+        const t = Math.min(1, p.age / st.life), scale = lerp(st.scale[0], st.scale[1], t);
+        ctx.globalAlpha = st.opacity * (1 - t);
+        const size = GLOW * scale;
+        if (size > 0) ctx.drawImage(sprites[Math.round(t * (SHADES - 1))], p.x - size / 2, p.y - size / 2, size, size);
       }
-      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
       ctx.strokeStyle = "rgba(255,255,255,.35)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(emitter.x, emitter.y, Math.max(4, st.radius), 0, Math.PI * 2);
+      if (st.profile === "line") { ctx.moveTo(emitter.x - st.size / 2, emitter.y); ctx.lineTo(emitter.x + st.size / 2, emitter.y); }
+      else ctx.arc(emitter.x, emitter.y, st.profile === "circle" || st.profile === "ring" ? Math.max(4, st.size) : 4, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = "rgba(255,255,255,.75)";
       ctx.font = "13px system-ui, sans-serif";
@@ -579,9 +589,9 @@
     }
 
     function frame(now) {
-      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      spare += last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      update(dt);
+      while (spare >= STEP) { step(); spare -= STEP; }
       draw();
       if (running && visible && st.play) requestAnimationFrame(frame);
       else { running = false; last = 0; }
@@ -590,31 +600,34 @@
 
     // Simulate a moment so the effect is already going when it appears.
     function warmUp() {
-      parts = []; toEmit = 0; burstTimer = 1.6;
-      if (!st.emit) burst();
-      const steps = st.emit ? Math.round(Math.min(3, st.life[1]) * 60) : 15;
-      for (let i = 0; i < steps; i++) update(1 / 60);
+      parts = []; next = 0;
+      const steps = st.auto ? Math.round(Math.min(3, st.life) * 60) : 9;
+      if (!st.auto) { trigger(); next = 1.6; }
+      for (let i = 0; i < steps; i++) step();
       draw();
     }
 
     // Controls.
     const [presetField, presetSel] = select("Preset", [["fire", "Fire"], ["smoke", "Smoke"], ["explosion", "Explosion"], ["sparks", "Sparks"]], () => load(presetSel.value));
-    const fields = {}, outs = {};
-    const add = (key, label, min, max, step, get, set, show) => {
-      const [f, input, out] = slider(label, min, max, step, 0, () => { set(+input.value); refresh(); });
-      fields[key] = { f, input, get, show };
-      outs[key] = out;
+    const [profileField, profileSel] = select("Profile", [["spray", "Spray: a cone"], ["point", "Point: every direction"], ["circle", "Circle: from inside, outwards"], ["ring", "Ring: from the edge, outwards"], ["line", "Line: side by side"]], () => { st.profile = profileSel.value; refresh(); });
+    const fields = {};
+    const add = (key, label, min, max, by, get, set, show = (v) => v) => {
+      const [f, input, out] = slider(label, min, max, by, 0, () => { set(+input.value); refresh(); });
+      fields[key] = { f, input, get, show, out };
     };
-    add("rate", "Rate (per second)", 0, 300, 5, () => st.rate, (v) => (st.rate = v), (v) => v);
-    add("life", "Lifetime (max, seconds)", 0.1, 4, 0.1, () => st.life[1], (v) => (st.life = [v * st.lifeRatio, v]), (v) => `${(v * st.lifeRatio).toFixed(2)} to ${v.toFixed(1)}`);
-    add("speed", "Speed (max)", 0, 600, 10, () => st.speed[1], (v) => (st.speed = [Math.round(v * st.speedRatio), v]), (v) => `${Math.round(v * st.speedRatio)} to ${v}`);
-    add("dir", "Direction (degrees)", -180, 180, 5, () => st.dir, (v) => (st.dir = v), (v) => v);
-    add("spread", "Spread (degrees)", 0, 360, 5, () => st.spread, (v) => (st.spread = v), (v) => v);
-    add("radius", "Radius", 0, 40, 1, () => st.radius, (v) => (st.radius = v), (v) => v);
-    add("gravity", "Gravity (down)", -800, 800, 20, () => st.gravity, (v) => (st.gravity = v), (v) => v);
+    add("size", "Radius or width", 1, 100, 1, () => st.size, (v) => (st.size = v));
+    add("dir", "Direction (degrees)", -180, 180, 5, () => st.dir, (v) => (st.dir = v));
+    add("spread", "Spread (degrees)", 0, 360, 5, () => st.spread, (v) => (st.spread = v));
+    add("rate", "Triggers per second", 1, 60, 1, () => st.rate, (v) => (st.rate = v));
+    add("quantity", "Particles per trigger", 1, 150, 1, () => st.quantity, (v) => (st.quantity = v));
+    add("life", "Life span (seconds)", 0.1, 4, 0.1, () => st.life, (v) => (st.life = v), (v) => v.toFixed(1));
+    add("speed0", "Speed (min)", 0, 600, 10, () => st.speed[0], (v) => (st.speed = [v, Math.max(v, st.speed[1])]));
+    add("speed1", "Speed (max)", 0, 600, 10, () => st.speed[1], (v) => (st.speed = [Math.min(v, st.speed[0]), v]));
+    add("gravity", "Gravity (down)", -800, 800, 20, () => st.gravity, (v) => (st.gravity = v));
     add("drag", "Drag", 0, 6, 0.1, () => st.drag, (v) => (st.drag = v), (v) => v.toFixed(1));
-    add("size0", "Size at start", 0, 1.5, 0.05, () => st.size[0], (v) => (st.size[0] = v), (v) => v.toFixed(2));
-    add("size1", "Size at end", 0, 2, 0.05, () => st.size[1], (v) => (st.size[1] = v), (v) => v.toFixed(2));
+    add("scale0", "Scale at the start", 0, 1.5, 0.05, () => st.scale[0], (v) => (st.scale[0] = v), (v) => v.toFixed(2));
+    add("scale1", "Scale at the end", 0, 2, 0.05, () => st.scale[1], (v) => (st.scale[1] = v), (v) => v.toFixed(2));
+    add("opacity", "Opacity at the start", 0.05, 1, 0.05, () => st.opacity, (v) => (st.opacity = v), (v) => v.toFixed(2));
 
     const colorField = (label, key) => {
       const id = "d" + Math.random().toString(36).slice(2, 8);
@@ -631,20 +644,21 @@
       checks[key] = box;
       return el("label", { class: "demo-field demo-check" }, box, el("span", {}, label));
     };
-    const burstBtn = el("button", { type: "button", class: "demo-btn" }, "Burst");
-    burstBtn.addEventListener("click", () => { burst(); if (!st.play) { for (let i = 0; i < 15; i++) update(1 / 60); draw(); } start(); });
+    const burstBtn = el("button", { type: "button", class: "demo-btn" }, "Trigger()");
+    burstBtn.addEventListener("click", () => { trigger(); if (!st.play) { for (let i = 0; i < 9; i++) step(); draw(); } start(); });
 
     function refresh() {
-      for (const [key, { f, input, get, show }] of Object.entries(fields)) {
+      for (const { input, get, show, out } of Object.values(fields)) {
         input.value = get();
-        outs[key].textContent = show(get());
+        out.textContent = show(get());
       }
-      fields.rate.f.style.opacity = st.emit ? 1 : 0.45;
-      c1Field.style.opacity = st.fade ? 0.45 : 1;
+      const used = { size: ["circle", "ring", "line"], dir: ["spray", "line"], spread: ["spray"] };
+      for (const [key, profiles] of Object.entries(used)) fields[key].f.hidden = !profiles.includes(st.profile);
+      fields.rate.f.hidden = !st.auto;
+      profileSel.value = st.profile;
       c0In.value = st.c0;
       c1In.value = st.c1;
       for (const [key, box] of Object.entries(checks)) box.checked = st[key];
-      burstBtn.textContent = `Burst(${st.burst})`;
       describe();
       if (!running) draw();
       start();
@@ -653,64 +667,72 @@
     function load(name) {
       st = JSON.parse(JSON.stringify(PARTICLE_PRESETS[name]));
       st.play = !reduce;
-      st.lifeRatio = st.life[0] / st.life[1];
-      st.speedRatio = st.speed[1] ? st.speed[0] / st.speed[1] : 0;
       buildSprites();
       warmUp();
       refresh();
     }
 
+    // The same effect as C# for MonoGame.Extended.
     function describe() {
-      const f = (n) => fmt(n);
-      const rad = (d) => (d === 0 ? "0f" : `MathHelper.ToRadians(${d})`);
-      const color = (h, a) => {
-        const [r, g, b] = hex(h);
-        return `new Color(${r}, ${g}, ${b})` + (a < 1 ? ` * ${f(a)}` : "");
+      const vector = (deg) => {
+        const known = { 0: "Vector2.UnitX", 90: "Vector2.UnitY", "-90": "-Vector2.UnitY", 180: "-Vector2.UnitX", "-180": "-Vector2.UnitX" }[deg];
+        const a = deg * Math.PI / 180;
+        return known || `new Vector2(${fmt(Math.cos(a))}, ${fmt(Math.sin(a))})`;
       };
-      const lines = ["var settings = new ParticleSettings", "{"];
-      if (st.emit) lines.push(`    Rate = ${f(st.rate)},`);
-      lines.push(`    LifetimeMin = ${f(st.life[0])}, LifetimeMax = ${f(st.life[1])},`);
-      lines.push(`    SpeedMin = ${f(st.speed[0])}, SpeedMax = ${f(st.speed[1])},`);
-      lines.push(`    Direction = ${rad(st.dir)}, Spread = ${rad(st.spread)},`);
-      const extra = [];
-      if (st.radius) extra.push(`Radius = ${f(st.radius)}`);
-      if (st.gravity) extra.push(`Gravity = new Vector2(0, ${st.gravity})`);
-      if (st.drag) extra.push(`Drag = ${f(st.drag)}`);
-      if (extra.length) lines.push(`    ${extra.join(", ")},`);
-      lines.push(`    SizeStart = ${f(st.size[0])}, SizeEnd = ${f(st.size[1])},`);
-      lines.push(`    ColorStart = ${color(st.c0, st.a0)},`);
-      lines.push(`    ColorEnd = ${st.fade ? "Color.Transparent" : color(st.c1, 1)},`);
-      const flags = [];
-      if (st.spin) flags.push(`SpinMax = ${f(st.spin)}`);
-      if (st.additive) flags.push("Additive = true");
-      if (st.align) flags.push("AlignToVelocity = true");
-      if (flags.length) lines.push(`    ${flags.join(", ")},`);
-      lines.push("};");
-      lines.push(st.emit ? "emitter.Emitting = true;" : `emitter.Burst(${st.burst});`);
-      info.textContent = lines.join("\n");
+      const color = (h) => `HslColor.FromRgb(new Color(${hex(h).join(", ")}))`;
+      const profile = {
+        spray: [`Profile.Spray(${vector(st.dir)}, MathHelper.ToRadians(${fmt(st.spread)})),`],
+        point: ["Profile.Point(),"],
+        circle: [`Profile.Circle(${fmt(st.size)}, CircleRadiation.Out),`],
+        ring: [`Profile.Ring(${fmt(st.size)}, CircleRadiation.Out),`],
+        line: [`Profile.Line(Vector2.UnitX, ${fmt(st.size)}, LineRadiation.Directional,`, `    ${vector(st.dir)}),`],
+      }[st.profile];
+      const alive = st.auto ? Math.ceil(st.rate * st.quantity * st.life) : st.quantity * 5;
+      const capacity = Math.max(50, Math.ceil(alive * 1.2 / 50) * 50);
+      const out = [`var effect = new ParticleEffect("${st.name}")`, "{"];
+      out.push(st.auto ? `    AutoTriggerFrequency = 1f / ${fmt(st.rate)},` : "    AutoTrigger = false,");
+      out.push("    Emitters =", "    {", `        new ParticleEmitter(${capacity})`, "        {");
+      const put = (indent, ...lines) => { for (const l of lines) out.push(" ".repeat(indent) + l); };
+      put(12, "TextureRegion = new Texture2DRegion(glow),", `LifeSpan = ${fmt(st.life)},`);
+      put(12, `Profile = ${profile[0]}`, ...profile.slice(1));
+      put(12, "Parameters = new ParticleReleaseParameters", "{");
+      put(16, `Quantity = new ParticleInt32Parameter(${st.quantity}),`, `Speed = new ParticleFloatParameter(${fmt(st.speed[0])}, ${fmt(st.speed[1])}),`);
+      put(12, "},", "Modifiers =", "{");
+      if (st.drag) put(16, `new DragModifier { DragCoefficient = ${fmt(st.drag)}, Density = 1f },`);
+      if (st.gravity) put(16, "new LinearGravityModifier", `    { Direction = ${st.gravity < 0 ? "-" : ""}Vector2.UnitY, Strength = ${fmt(Math.abs(st.gravity))} },`);
+      put(16, "new AgeModifier", "{", "    Interpolators =", "    {");
+      put(24, "new ColorInterpolator", "{", `    StartValue = ${color(st.c0)},`, `    EndValue = ${color(st.c1)},`, "},");
+      put(24, "new ScaleInterpolator", "{", `    StartValue = new Vector2(${fmt(st.scale[0])}),`, `    EndValue = new Vector2(${fmt(st.scale[1])}),`, "},");
+      put(24, `new OpacityInterpolator { StartValue = ${fmt(st.opacity)}, EndValue = 0f },`);
+      put(16, "    },", "},");
+      put(12, "},");
+      out.push("        },", "    },", "};");
+      out.push("", `// Draw it with BlendState.${st.additive ? "Additive" : "AlphaBlend"}.`);
+      if (!st.auto) out.push("// effect.Trigger(position) sets it off.");
+      info.textContent = out.join("\n");
     }
 
-    // Drag the emitter around; click or tap to burst.
+    // Drag the emitter around; click or tap to trigger.
     const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }; };
     let dragging = false;
-    canvas.addEventListener("pointerdown", (e) => { dragging = true; Object.assign(emitter, pos(e)); canvas.setPointerCapture(e.pointerId); if (!st.emit) burst(); if (!running) draw(); start(); });
+    canvas.addEventListener("pointerdown", (e) => { dragging = true; Object.assign(emitter, pos(e)); canvas.setPointerCapture(e.pointerId); if (!st.auto) trigger(); if (!running) draw(); start(); });
     canvas.addEventListener("pointermove", (e) => { if (dragging) { Object.assign(emitter, pos(e)); if (!running) draw(); } });
     canvas.addEventListener("pointerup", () => { dragging = false; });
     canvas.addEventListener("pointercancel", () => { dragging = false; });
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "A particle emitter on a dark background. Drag to move the emitter; click, tap, Enter or Space to burst; arrow keys move it.");
+    canvas.setAttribute("aria-label", "A particle emitter on a dark background. Drag to move the emitter; click, tap, Enter or Space to trigger it; arrow keys move it.");
     canvas.addEventListener("keydown", (e) => {
       const moves = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
       if (moves[e.key]) { e.preventDefault(); emitter.x = Math.max(0, Math.min(W, emitter.x + moves[e.key][0])); emitter.y = Math.max(0, Math.min(H, emitter.y + moves[e.key][1])); if (!running) draw(); }
-      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); burst(); if (!running) draw(); start(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); trigger(); if (!running) draw(); start(); }
     });
     new IntersectionObserver((entries) => {
       for (const entry of entries) { visible = entry.isIntersecting; if (visible) start(); }
     }).observe(canvas);
 
-    const controls = el("div", { class: "demo-controls" }, presetField);
-    for (const key of Object.keys(fields)) controls.append(fields[key].f);
-    controls.append(c0Field, c1Field, check("End fully transparent", "fade", buildSprites), check("Emitting continuously", "emit", () => { parts = []; warmUp(); }), check("Additive (glow)", "additive", buildSprites), check("Align to velocity", "align"), check("Animate", "play"), burstBtn);
+    const controls = el("div", { class: "demo-controls" }, presetField, profileField);
+    for (const { f } of Object.values(fields)) controls.append(f);
+    controls.append(c0Field, c1Field, check("Trigger automatically", "auto", () => { st.rate = Math.max(st.rate, 1); warmUp(); }), check("Additive (glow)", "additive", buildSprites), check("Animate", "play"), burstBtn);
     root.append(el("div", { class: "demo-stage" }, canvas), controls, info);
     load("fire");
   }

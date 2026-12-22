@@ -23,15 +23,15 @@ public static class Palette
 }
 // [/snippet:Palette]
 
+// [snippet:Glowing]
 /// <summary>Drawing helpers for the game's glowing look.</summary>
 public static class Neon
 {
-    // [snippet:Glowing]
     /// <summary>
     /// A colour that adds light instead of covering what's behind it. With
     /// premultiplied alpha, a colour whose alpha is zero is added by the normal
-    /// AlphaBlend state (see the Particles chapter), so glowing and ordinary
-    /// sprites can share one SpriteBatch.Begin.
+    /// AlphaBlend state, so glowing and ordinary sprites can share one
+    /// SpriteBatch.Begin.
     /// </summary>
     public static Color Glowing(Color color, float brightness = 1f)
     {
@@ -58,43 +58,5 @@ public static class Neon
             new Vector2(texture.Width / 2f, texture.Height / 2f), scale,
             SpriteEffects.None, 0f);
     }
-    // [/snippet:Glowing]
-
-    /// <summary>A line made by stretching a one-pixel texture.</summary>
-    public static void DrawLine(SpriteBatch batch, Texture2D pixel, Vector2 from,
-        Vector2 to, Color color, float thickness = 1f)
-    {
-        Vector2 line = to - from;
-        batch.Draw(pixel, from, null, color, MathF.Atan2(line.Y, line.X),
-            new Vector2(0f, 0.5f), new Vector2(line.Length(), thickness),
-            SpriteEffects.None, 0f);
-    }
-
-    /// <summary>Text centred on a point, on whole pixels so it stays sharp.</summary>
-    public static void DrawCentered(SpriteBatch batch, SpriteFont font, string text,
-        Vector2 center, Color color, float scale = 1f)
-    {
-        Vector2 size = font.MeasureString(text) * scale;
-        var position = new Vector2(MathF.Round(center.X - size.X / 2f),
-            MathF.Round(center.Y - size.Y / 2f));
-        batch.DrawString(font, text, position, color, 0f, Vector2.Zero, scale,
-            SpriteEffects.None, 0f);
-    }
-
-    /// <summary>
-    /// Centred text with a glow: faint copies around it add light, then the text
-    /// itself is drawn on top.
-    /// </summary>
-    public static void DrawGlowingText(SpriteBatch batch, SpriteFont font, string text,
-        Vector2 center, Color color, float scale = 1f)
-    {
-        Color halo = Glowing(color, 0.22f);
-        for (int i = 0; i < 8; i++)
-        {
-            float angle = i * MathHelper.TwoPi / 8f;
-            var offset = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 3f * scale;
-            DrawCentered(batch, font, text, center + offset, halo, scale);
-        }
-        DrawCentered(batch, font, text, center, color, scale);
-    }
 }
+// [/snippet:Glowing]

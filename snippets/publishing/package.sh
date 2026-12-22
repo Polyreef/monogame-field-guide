@@ -12,6 +12,9 @@ DIST="dist"
 # [/snippet:Settings]
 
 # [snippet:Publish]
+# Downloads the packages of every project in the solution, the content builder's too.
+dotnet restore
+
 # publish <runtime identifier> <output folder>
 publish() {
     dotnet publish "$PROJECT" -c Release -r "$1" --self-contained \

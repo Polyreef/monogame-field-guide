@@ -22,7 +22,7 @@ Both models are in the guide's starter assets, in `Models`. They were made by a 
 
 MonoGame reads models with the Open Asset Import Library (Assimp), which knows over 40 formats, so other files usually work too. Prefer glTF: it's an open standard, uses metres, and has Y pointing up like MonoGame. In Blender, use **File → Export → glTF 2.0**; its exporter turns Blender's Z-up world into Y-up for you.
 
-Free models to practise with are easy to find. [Kenney](https://kenney.nl/) publishes many 3D packs under the CC0 licence, which lets you use them in any game.
+Free models to practise with are easy to find. [Kenney](https://kenney.nl/) publishes many 3D packs under the CC0 licence, which lets you use them in any game, and [Quaternius](https://quaternius.com/) has many animated characters.
 
 ## Building models
 
@@ -71,10 +71,10 @@ I checked the direction of rotation: with `RotationX = -90` and `Scale = 2`, the
 
 ## Loading and drawing
 
-```csharp file="snippets/3d-models/ModelGame.cs" region="Load" title="ModelGame.cs"
+```csharp file="snippets/3d-models/ModelGame.cs" region="Load" title="Game1.cs"
 ```
 
-The simplest way to draw it is one line:
+The camera's two matrices are explained in [3D basics](3d-basics.html#three-matrices), where there's also a camera that you can move. The simplest way to draw the model is one line in `Draw`:
 
 ```csharp file="snippets/3d-models/ModelGame.cs" region="DrawSimple"
 ```
@@ -128,7 +128,7 @@ I listed what MonoGame made of the windmill: 4 bones, `Windmill` (the root), `To
 
 ## Moving parts of a model
 
-Because the sails are a separate bone, the game can turn them without touching the rest:
+Because the sails are a separate bone, the game can turn them without touching the rest. Call `LoadBones();` at the end of `LoadContent`, once the model is loaded:
 
 ```csharp file="snippets/3d-models/ModelGame.cs" region="Bones"
 ```

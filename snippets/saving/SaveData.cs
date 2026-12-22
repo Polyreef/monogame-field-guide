@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using InputChapter;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 
@@ -34,12 +35,9 @@ public class Settings
     public float SoundVolume { get; set; } = 0.8f;
     public bool Fullscreen { get; set; }
     public float ShakeStrength { get; set; } = 1f;
-    public Dictionary<string, Keys> Controls { get; set; } = new()
-    {
-        ["Jump"] = Keys.Space,
-        ["Left"] = Keys.Left,
-        ["Right"] = Keys.Right,
-    };
+    // The keys for each action, from the Controls class of the Input chapter.
+    public Dictionary<GameAction, List<Keys>> KeyMap { get; set; } =
+        Controls.DefaultKeys();
 }
 // [/snippet:Settings]
 

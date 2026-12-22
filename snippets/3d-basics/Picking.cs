@@ -3,9 +3,9 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Basics3D;
 
+// [snippet:MouseRay]
 public static class Picking
 {
-    // [snippet:MouseRay]
     /// <summary>The ray from the camera through a point on the screen, such
     /// as the mouse position. It starts just in front of the camera, on the
     /// near plane.</summary>
@@ -32,4 +32,6 @@ public static class Picking
         return distance is float d ? ray.Position + ray.Direction * d : null;
     }
     // [/snippet:GroundPoint]
+// [snippet:MouseRay]
 }
+// [/snippet:MouseRay]

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Text.Json.Serialization;
 
 namespace NeonSwarm;
@@ -17,18 +16,12 @@ public class HighScore
 public class HighScoreTable
 {
     public const int MaxEntries = 5;
+    private const string FileName = "highscores.json";
 
     public List<HighScore> Entries { get; set; } = new();
 
     [JsonIgnore]                              // worked out, not saved
     public int Best => Entries.Count > 0 ? Entries[0].Score : 0;
-
-    /// <summary>Where the file goes. Tests can point this somewhere else.</summary>
-    public static string Folder { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "NeonSwarm");
-
-    private static string FilePath => Path.Combine(Folder, "highscores.json");
 
     /// <summary>
     /// Adds a score if it's good enough for the table. Returns its place, 0 for
@@ -52,8 +45,8 @@ public class HighScoreTable
 
     public static HighScoreTable Load()
     {
-        HighScoreTable table = JsonFile.Read(FilePath, NeonJson.Default.HighScoreTable)
-            ?? new HighScoreTable();
+        HighScoreTable table =
+            SaveFolder.Load(FileName, SaveJson.Default.HighScoreTable);
         // The file may have been edited by hand: make sure it's in order.
         table.Entries ??= new List<HighScore>();
         table.Entries.Sort((a, b) => b.Score.CompareTo(a.Score));
@@ -62,23 +55,7 @@ public class HighScoreTable
         return table;
     }
 
-    public void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Folder);
-            JsonFile.Write(FilePath, this, NeonJson.Default.HighScoreTable);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // Losing a high score is sad, but not worth crashing the game for.
-            Console.WriteLine($"Couldn't save the high scores: {e.Message}");
-        }
-    }
+    public void Save() =>
+        SaveFolder.Save(FileName, this, SaveJson.Default.HighScoreTable);
 }
-
-/// <summary>The JSON source generator writes the code to read and write it.</summary>
-[JsonSourceGenerationOptions(WriteIndented = true)]
-[JsonSerializable(typeof(HighScoreTable))]
-internal partial class NeonJson : JsonSerializerContext { }
 // [/snippet:HighScores]

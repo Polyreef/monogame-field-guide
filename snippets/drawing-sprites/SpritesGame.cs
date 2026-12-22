@@ -185,11 +185,11 @@ public static class SpriteBatchShapes
     public static void DrawRectangle(this SpriteBatch batch, Texture2D pixel,
         Rectangle area, Color color, int thickness = 1)
     {
-        int t = thickness;
-        batch.Draw(pixel, new Rectangle(area.Left, area.Top, area.Width, t), color);
-        batch.Draw(pixel, new Rectangle(area.Left, area.Bottom - t, area.Width, t), color);
-        batch.Draw(pixel, new Rectangle(area.Left, area.Top, t, area.Height), color);
-        batch.Draw(pixel, new Rectangle(area.Right - t, area.Top, t, area.Height), color);
+        int right = area.Right - thickness, bottom = area.Bottom - thickness;
+        batch.Draw(pixel, new Rectangle(area.X, area.Y, area.Width, thickness), color);
+        batch.Draw(pixel, new Rectangle(area.X, bottom, area.Width, thickness), color);
+        batch.Draw(pixel, new Rectangle(area.X, area.Y, thickness, area.Height), color);
+        batch.Draw(pixel, new Rectangle(right, area.Y, thickness, area.Height), color);
     }
 
     public static void DrawLine(this SpriteBatch batch, Texture2D pixel,

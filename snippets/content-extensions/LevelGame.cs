@@ -1,26 +1,26 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended.Tilemaps;
 
 namespace PixelQuest;
 
 public class LevelGame : Game
 {
-    private readonly GraphicsDeviceManager _graphics;
-    private TileMap _map;
-    private Texture2D _tileset;
+    private Tilemap _map;
     private Vector2 _playerStart;
+
+    public Tilemap Map => _map;
+    public Vector2 PlayerStart => _playerStart;
 
     public LevelGame()
     {
-        _graphics = new GraphicsDeviceManager(this);
+        _ = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
     }
 
     protected override void LoadContent()
     {
-        _tileset = Content.Load<Texture2D>("Sprites/tiles");
-
         // [snippet:Register]
         // Trimmed and AOT-compiled builds, such as iOS, can't always find a reader
         // from its name. Registering it with the exact name the writer gives
@@ -31,21 +31,16 @@ public class LevelGame : Game
 
         // [snippet:Usage]
         Level level = Content.Load<Level>("Levels/level1");
+        var tiles = Content.Load<Texture2D>("Sprites/tiles");
 
-        _map = new TileMap(_tileset, level.Columns, level.Rows);
+        _map = TextLevel.CreateMap(level.Columns, level.Rows, tiles);
+        var ground = _map.Layers.GetLayer<TilemapTileLayer>("Ground");
         for (int row = 0; row < level.Rows; row++)
             for (int column = 0; column < level.Columns; column++)
                 if (level[column, row] >= 0)
-                    _map.SetTile(column, row, level[column, row]);
-        _playerStart = level.PlayerStart.ToVector2() * TileMap.TileSize;
+                    ground.SetTile(column, row, new TilemapTile(
+                        _map.Tilesets[0].FirstGlobalId + level[column, row]));
+        _playerStart = level.PlayerStart.ToVector2() * 16f;
         // [/snippet:Usage]
     }
-}
-
-/// <summary>Stands in for the Tilemaps chapter's TileMap class.</summary>
-public class TileMap
-{
-    public const int TileSize = 16;
-    public TileMap(Texture2D tileset, int columns, int rows) { }
-    public void SetTile(int column, int row, int tile) { }
 }

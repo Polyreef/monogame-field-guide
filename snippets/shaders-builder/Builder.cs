@@ -1,5 +1,4 @@
 // A Content Builder rule from the shaders chapter.
-using Microsoft.Xna.Framework.Content.Pipeline;
 using MonoGame.Framework.Content.Pipeline.Builder;
 
 var builder = new ShaderBuilder();

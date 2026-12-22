@@ -51,12 +51,14 @@ public static class MoreRules
     public static void Examples(ContentCollection content)
     {
         // [snippet:Single]
-        content.Include("Sprites/player.png");                             // one file, defaults
+        // one file, with the defaults
+        content.Include("Sprites/player.png");
         // ...with a different output name
         content.Include("Sprites/player.png", "Characters/Player");
         // copy one file (keep the extension)
         content.IncludeCopy("Data/credits.txt", "Data/credits.txt");
-        content.Exclude("Sprites/work-in-progress.png");                   // leave one file out
+        // leave one file out
+        content.Exclude("Sprites/work-in-progress.png");
         // [/snippet:Single]
 
         // [snippet:Regex]

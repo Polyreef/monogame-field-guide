@@ -2,17 +2,19 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
+using MonoGame.Extended.Collisions;
 
 namespace NeonSwarm;
 
+// [snippet:Enemy]
 public enum EnemyKind { Wanderer, Chaser, Splitter }
 
-// [snippet:Enemy]
 /// <summary>
 /// What every enemy has in common. Each kind only decides how it moves (Steer)
 /// and, optionally, what happens when it's destroyed (OnDestroyed).
 /// </summary>
-public abstract class Enemy
+public abstract class Enemy : ICollisionActor
 {
     public Vector2 Position, Velocity;
     public float Rotation;
@@ -28,6 +30,7 @@ public abstract class Enemy
     /// </summary>
     public float Warning = Tuning.SpawnWarning;
 
+    private static int _lastId;
     private readonly Texture2D _texture;
     private float _flash;                     // seconds of white flash after a hit
 
@@ -42,6 +45,11 @@ public abstract class Enemy
         Scale = scale;
         Radius = texture.Width * 0.42f * scale;  // a little smaller than the sprite
     }
+
+    // The collision world tells its objects apart by their number, and asks for
+    // their shape whenever it needs it.
+    public int Id { get; } = ++_lastId;
+    public CollisionShape2D Shape => new(new BoundingCircle2D(Position, Radius));
 
     public bool IsActive => Warning <= 0f && !IsDead;
 

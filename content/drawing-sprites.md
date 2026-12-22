@@ -17,7 +17,7 @@ A **texture** is an image stored on the graphics card. You load one through the 
 ```csharp file="snippets/drawing-sprites/SpritesGame.cs" region="Load"
 ```
 
-The examples in this chapter use `hero.png`, a 16×16 pixel character from the guide's free [starter asset pack](downloads/StarterAssets.zip). Any PNG works.
+The examples in this chapter use `hero.png`, a 16×16 pixel character from the guide's free [starter asset pack](downloads/StarterAssets.zip), but any PNG works. Copy the pack's `Sprites` folder into `Content/Assets/`; [Your first asset](content-pipeline.html#your-first-asset) shows how it gets built. Later examples also use `coin.png` (as `_coinSheet`) and `Neon/glow.png` (as `_glow`), which are loaded in the same way.
 
 Drawing happens between `Begin` and `End`:
 
@@ -69,7 +69,7 @@ The origin is the single most misunderstood parameter. It does two things at onc
 1. **Positioning.** The origin point of the sprite is placed exactly at `position`. With the default origin `(0, 0)`, `position` is the top-left corner. With an origin at the centre, `position` is the middle of the sprite.
 2. **Rotation and scaling** happen around the origin.
 
-So to spin a sprite on the spot, set the origin to its centre:
+So to spin a sprite on the spot, set the origin to its centre. `_angle` is a `float` field that grows a little in every `Update`, with `_angle += 2f * dt;` for example:
 
 ```csharp file="snippets/drawing-sprites/SpritesGame.cs" region="Centered"
 ```
@@ -97,7 +97,7 @@ The four built-in sampler states are `PointClamp`, `PointWrap`, `LinearClamp` (t
 ```csharp file="snippets/drawing-sprites/SpritesGame.cs" region="Tint"
 ```
 
-A white or grey sprite tinted in code is a great way to get many variations from one image: the bricks in Brick Breaker are a single grey texture drawn in five colours.
+A white or grey sprite tinted in code is a great way to get many variations from one image: the bricks in Brick Breaker are a single grey texture drawn in six colours.
 
 To fade, **multiply** the colour by a number from 0 (invisible) to 1 (opaque). Don't build a colour with low alpha, like `new Color(255, 255, 255, 128)`; the next section explains why that looks wrong.
 
@@ -168,12 +168,12 @@ MonoGame has no built-in "draw a rectangle" call for 2D, but a 1×1 white textur
 ```csharp file="snippets/drawing-sprites/SpritesGame.cs" region="Pixel"
 ```
 
-Wrap it in **extension methods** and they read like built-in features. A line is the same pixel, stretched to the line's length and rotated to its angle:
+Wrap it in [extension methods](csharp-primer.html#extension-methods), in a static class, and they read like built-in features. A line is the same pixel, stretched to the line's length and rotated to its angle:
 
 ```csharp file="snippets/drawing-sprites/SpritesGame.cs" region="Shapes" title="SpriteBatchShapes.cs"
 ```
 
-Use them as `_spriteBatch.DrawRectangle(_pixel, hitbox, Color.Red);` for debug hitboxes, health bars, UI panels, fades to black and screen flashes. Libraries such as MonoGame.Extended provide a full set of shape drawing helpers if you need circles and polygons.
+Use them as `_spriteBatch.DrawRectangle(_pixel, hitbox, Color.Red);` for debug hitboxes, health bars, UI panels, fades to black and screen flashes. Many projects take such methods from [MonoGame.Extended](first-project.html#adding-a-library) instead: `FillRectangle`, `DrawRectangle`, `DrawLine`, `DrawCircle` and `DrawPolygon` need no pixel texture of your own. For large circles and rounded corners with smooth edges, there's [Apos.Shapes](ecosystem.html#graphics-animation-and-maps).
 
 ## Begin's other parameters
 

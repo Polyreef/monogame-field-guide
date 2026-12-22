@@ -24,7 +24,7 @@ What it does **not** give you is just as important to understand:
 
 - No visual editor. You build levels in code or in external tools such as Tiled or LDtk.
 - No scene graph or entity system. You decide how game objects are organized.
-- No physics engine, UI toolkit, tilemap renderer or animation system. You write them (this guide shows you how) or add a library.
+- No physics engine, UI toolkit, tilemap renderer or animation system. For most of these, there's a library that many MonoGame projects share. This guide uses the common ones, and shows how they work underneath.
 
 ## A framework, not an engine
 
@@ -35,7 +35,7 @@ Unity and Godot are **engines**: you work inside their editor, place objects in 
 | Where you work | Your code editor or IDE | The engine's editor |
 | The game loop | Yours: you write `Update` and `Draw` | Hidden; scripts receive callbacks |
 | Levels and scenes | You choose the structure | Built-in scene system |
-| Physics, UI, animation | Your code or a library | Built in |
+| Physics, UI, animation | Libraries that you choose, or your own code | Built in |
 | Typical sweet spot | 2D games, custom tech, learning how games work | Large teams, 3D, designer-heavy workflows |
 
 Neither approach is better in general. A framework asks you to write more code, and in exchange nothing is hidden: when something goes wrong, the answer is in code you can read, and the skills you gain transfer to any engine you use later.
@@ -65,15 +65,17 @@ Because MonoGame keeps the XNA API, a huge amount of XNA-era knowledge still app
 | Android | **Android** | Built with .NET for Android. |
 | iOS and iPadOS | **iOS** | Built with .NET for iOS. Requires a Mac with Xcode. |
 | Xbox, PlayStation, Nintendo Switch | Private | Available to developers approved by each console maker. See [Mobile, consoles and the web](mobile-console-web.html). |
-| Web browsers | Coming | A WebGL2 target is planned for 3.8.7. The KNI fork runs MonoGame-style games in browsers today. |
+| Web browsers | **WebGL2** | In preview: planned for 3.8.7. See [The web](mobile-console-web.html#the-web). |
 
-3.8.6 also added **DesktopGL4**, a native OpenGL 4.1 back end that is a step toward the WebGL2 target. You'll choose a target when you [create your first project](first-project.html); the guide explains the trade-offs there.
+3.8.6 also added **DesktopGL4**, a native OpenGL 4.1 back end, the desktop companion of the WebGL2 target. You'll choose a target when you [create your first project](first-project.html); the guide explains the trade-offs there.
 
 ## Games made with MonoGame
 
 MonoGame has shipped hit games on every major platform. A few from the [official showcase](https://monogame.net/showcase): **Stardew Valley**, **Celeste**, **Streets of Rage 4**, **Axiom Verge** and **Axiom Verge 2**, **Barotrauma**, **Carrion**, **TowerFall**, **Bastion**, **Fez**, **Teenage Mutant Ninja Turtles: Shredder's Revenge**, **Chasm** and **Tooth and Tail**.
 
 Some of these started life on XNA and use MonoGame for some or all of their platforms. Either way, the code they're built on is the API you'll learn here.
+
+For many other games, you can read the complete source code, or write mods in C#. [Games and projects to explore](projects-to-explore.html) has a selection.
 
 ## Is MonoGame right for you?
 
@@ -112,11 +114,12 @@ If you used MonoGame before 2026, or you're following an older tutorial, these a
 - **The Content Builder.** Instead of a `Content.mgcb` file edited with the MGCB Editor, you list your content rules in C# in `Content/Builder/Builder.cs`. The MGCB Editor is now documented as *legacy*. See [The content pipeline](content-pipeline.html).
 - **New back ends.** DesktopVK (Vulkan) and WindowsDX12 (DirectX 12) run on a new native library that replaces the older C# wrappers.
 - **Shaders.** The Vulkan and DirectX 12 targets need Shader Model 6 profiles (`vs_6_0`, `ps_6_0`) and slightly more modern HLSL. A Vulkan build also compiles shaders natively on macOS and Linux, without Wine. See [Shaders](shaders.html).
+- **Libraries.** MonoGame.Extended 6, from 2026, replaced its tilemaps and collisions, so older code examples for it no longer compile. This guide uses the new version.
 - **Smaller additions.** A seedable PCG random generator (`MathHelper.Random`), HSL and HSV colour conversion (`Color.FromHSV`), support for up to eight gamepads, ARM packages (including Raspberry Pi), and the XNA `StorageContainer` API back in preview on the new native targets.
 
 ## How this guide works
 
-The chapters are designed to be read in order. Each one explains a concept, shows working code, points out common mistakes and ends with exercises. Two complete projects, **Brick Breaker** and **Neon Swarm**, pull the chapters together into real games.
+The chapters are designed to be read in order. Each one explains a concept, shows working code, points out common mistakes and ends with exercises. Three complete projects, **Brick Breaker**, **Little Blue Hood** and **Neon Swarm**, pull the chapters together into real games.
 
 Conventions used throughout:
 
@@ -126,7 +129,7 @@ Conventions used throughout:
 > [!TIP]
 > Type the examples instead of pasting them when you can. Your fingers learn the API faster than your eyes do.
 
-- Every C# example was compiled against MonoGame 3.8.6.1, except one in the C# primer that shows a compiler error on purpose, and the two projects were built and run on Linux with the Vulkan and OpenGL targets.
+- Every C# example was compiled against MonoGame 3.8.6.1, except one in the C# primer that shows a compiler error on purpose, and the three projects were built and run on Linux with the Vulkan and OpenGL targets.
 
 MonoGame itself is released under the **Microsoft Public License (Ms-PL)**: you can use it for free and commercial games, with no fees or royalties.
 

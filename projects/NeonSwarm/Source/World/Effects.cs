@@ -1,113 +1,173 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using MonoGame.Extended;
+using MonoGame.Extended.Graphics;
+using MonoGame.Extended.Particles;
+using MonoGame.Extended.Particles.Data;
+using MonoGame.Extended.Particles.Modifiers;
+using MonoGame.Extended.Particles.Modifiers.Interpolators;
+using MonoGame.Extended.Particles.Primitives;
+using MonoGame.Extended.Particles.Profiles;
 
 namespace NeonSwarm;
 
 // [snippet:Effects]
-/// <summary>
-/// The game's particle effects, built on the emitter from the Particles chapter.
-/// An emitter's colours apply to all its particles, so each explosion colour
-/// gets its own emitter.
-/// </summary>
-public class Effects
+/// <summary>The game's particle effects.</summary>
+public class Effects : IDisposable
 {
-    private readonly Texture2D _particle;
-    private readonly Dictionary<Color, ParticleEmitter> _explosions = new();
-    private readonly ParticleEmitter _flashes, _sparks;
-
-    /// <summary>The ship's engine trail. The ship scene moves and aims it.</summary>
-    public readonly ParticleEmitter Trail;
+    private readonly ParticleEffect _explosion, _sparks, _trail;
+    private readonly ParticleEmitter _explosionStreaks, _sparkStreaks;
+    private readonly SprayProfile _sparkDirection = new() { Spread = 1.2f };
 
     public Effects(Assets assets)
     {
-        _particle = assets.Particle;
+        var glow = new Texture2DRegion(assets.Glow);
+        var dot = new Texture2DRegion(assets.Particle);
 
-        // A bright, short flash at the centre of each explosion.
-        _flashes = new ParticleEmitter(assets.Glow, new ParticleSettings
-        {
-            LifetimeMin = 0.12f, LifetimeMax = 0.2f, SpeedMin = 0f, SpeedMax = 0f,
-            SizeStart = 2.5f, SizeEnd = 0.5f, ColorStart = Color.White * 0.7f,
-            ColorEnd = Color.Transparent, Additive = true,
-        }, capacity: 64);
+        // Streaks that fly out in every direction, and one bright, short flash.
+        _explosionStreaks = Emitter(dot, Profile.Point(), lifeSpan: 0.9f,
+            minSpeed: 80f, maxSpeed: 520f, drag: 2.5f, startScale: 1.1f,
+            endScale: 0.2f, opacity: 1f, Color.White);
+        _explosionStreaks.Modifiers.Add(new StreakModifier());
+        _explosion = Effect("explosion", _explosionStreaks,
+            Emitter(glow, Profile.Point(), lifeSpan: 0.18f, minSpeed: 0f,
+                maxSpeed: 0f, drag: 0f, startScale: 3f, endScale: 0.6f, opacity: 0.8f,
+                Color.White));
 
-        // Sparks from bullets hitting things, stretched along their direction.
-        _sparks = new ParticleEmitter(assets.Particle, new ParticleSettings
-        {
-            LifetimeMin = 0.15f, LifetimeMax = 0.35f, SpeedMin = 150f, SpeedMax = 420f,
-            Spread = 1.2f, Drag = 4f, SizeStart = 0.8f, SizeEnd = 0.2f,
-            ColorStart = Palette.Bullet, ColorEnd = Color.Transparent,
-            Additive = true, AlignToVelocity = true,
-        }, capacity: 600);
+        // Bullets that hit something.
+        _sparkStreaks = Emitter(dot, _sparkDirection, lifeSpan: 0.3f, minSpeed: 150f,
+            maxSpeed: 420f, drag: 4f, startScale: 0.8f, endScale: 0.2f, opacity: 1f,
+            Palette.Bullet);
+        _sparkStreaks.Modifiers.Add(new StreakModifier());
+        _sparks = Effect("sparks", _sparkStreaks);
 
-        Trail = new ParticleEmitter(assets.Glow, new ParticleSettings
-        {
-            Rate = 70f, LifetimeMin = 0.25f, LifetimeMax = 0.45f, SpeedMin = 30f,
-            SpeedMax = 80f, Spread = 0.5f, Drag = 2f, SizeStart = 0.22f, SizeEnd = 0f,
-            ColorStart = Palette.Ship * 0.6f, ColorEnd = Color.Transparent,
-            Additive = true,
-        }, capacity: 200);
+        // The ship's engine.
+        _trail = Effect("trail", Emitter(glow, Profile.Circle(3f, CircleRadiation.None),
+            lifeSpan: 0.4f, minSpeed: 0f, maxSpeed: 0f, drag: 0f, startScale: 0.3f,
+            endScale: 0f, opacity: 0.7f, Palette.Ship));
     }
 
-    /// <summary>Streaks flying out in every direction, and a flash.</summary>
-    public void Explode(Vector2 position, Color color, int amount)
+    public int Count => _explosion.ActiveParticles + _sparks.ActiveParticles
+        + _trail.ActiveParticles;
+
+    /// <summary>An explosion with some streaks in a colour.</summary>
+    public void Explode(Vector2 position, Color color, int streaks)
     {
-        if (!_explosions.TryGetValue(color, out ParticleEmitter emitter))
-        {
-            emitter = new ParticleEmitter(_particle, new ParticleSettings
-            {
-                LifetimeMin = 0.5f, LifetimeMax = 1.1f, SpeedMin = 80f, SpeedMax = 520f,
-                Drag = 2.5f, SizeStart = 1.1f, SizeEnd = 0.2f,
-                ColorStart = Color.Lerp(color, Color.White, 0.4f),
-                ColorEnd = Color.Transparent, Additive = true, AlignToVelocity = true,
-            }, capacity: 3000);
-            _explosions[color] = emitter;
-        }
-        emitter.Position = position;
-        emitter.Burst(amount);
-        _flashes.Position = position;
-        _flashes.Burst(1);
+        // The parameters are only read when particles are created, so one effect
+        // can make explosions of every colour and size.
+        _explosionStreaks.Parameters.Color = Hsl(Color.Lerp(color, Color.White, 0.4f));
+        _explosionStreaks.Parameters.Quantity = new ParticleInt32Parameter(streaks);
+        _explosion.Trigger(position);
     }
 
-    /// <summary>A few sparks flying in a direction.</summary>
+    /// <summary>A few sparks that fly in a direction.</summary>
     public void Sparks(Vector2 position, Vector2 direction, int amount)
     {
-        _sparks.Position = position;
-        // The direction only matters when particles are created, so one emitter
-        // can send each burst a different way.
-        _sparks.Settings.Direction = MathF.Atan2(direction.Y, direction.X);
-        _sparks.Burst(amount);
+        _sparkDirection.Direction = direction;
+        _sparkStreaks.Parameters.Quantity = new ParticleInt32Parameter(amount);
+        _sparks.Trigger(position);
     }
 
-    /// <summary>How many particles are alive, for the statistics overlay.</summary>
-    public int Count
-    {
-        get
-        {
-            int count = _flashes.Count + _sparks.Count + Trail.Count;
-            foreach (ParticleEmitter emitter in _explosions.Values)
-                count += emitter.Count;
-            return count;
-        }
-    }
+    /// <summary>Glowing dots along the way from one point to another.</summary>
+    public void Trail(Vector2 from, Vector2 to) =>
+        _trail.Trigger(new LineSegment(from, to), 0f);
 
     public void Update(float dt)
     {
-        foreach (ParticleEmitter emitter in _explosions.Values)
-            emitter.Update(dt);
-        _flashes.Update(dt);
+        _trail.Update(dt);
+        _explosion.Update(dt);
         _sparks.Update(dt);
-        Trail.Update(dt);
     }
 
-    public void Draw(SpriteBatch batch)
+    public void Draw(SpriteBatch batch, Matrix view)
     {
-        Trail.Draw(batch);
-        foreach (ParticleEmitter emitter in _explosions.Values)
-            emitter.Draw(batch);
-        _sparks.Draw(batch);
-        _flashes.Draw(batch);
+        // The library looks here to decide how to fade particles.
+        batch.GraphicsDevice.BlendState = BlendState.Additive;
+        batch.Begin(blendState: BlendState.Additive, transformMatrix: view);
+        batch.Draw(_trail);
+        batch.Draw(_explosion);
+        batch.Draw(_sparks);
+        batch.End();
+    }
+
+    /// <summary>Frees the particles: the garbage collector doesn't see them.</summary>
+    public void Dispose()
+    {
+        _trail.Dispose();
+        _explosion.Dispose();
+        _sparks.Dispose();
+    }
+
+    private static ParticleEffect Effect(string name, params ParticleEmitter[] emitters)
+    {
+        // It only makes particles when Trigger is called.
+        var effect = new ParticleEffect(name) { AutoTrigger = false };
+        effect.Emitters.AddRange(emitters);
+        return effect;
+    }
+
+    // An emitter whose particles shrink and fade out as they get older.
+    private static ParticleEmitter Emitter(Texture2DRegion texture, Profile profile,
+        float lifeSpan, float minSpeed, float maxSpeed, float drag, float startScale,
+        float endScale, float opacity, Color color) => new(initialCapacity: 4000)
+    {
+        TextureRegion = texture,
+        Profile = profile,
+        LifeSpan = lifeSpan,
+        RenderingOrder = ParticleRenderingOrder.BackToFront,
+        Parameters = new ParticleReleaseParameters
+        {
+            Quantity = new ParticleInt32Parameter(1),
+            Speed = new ParticleFloatParameter(minSpeed, maxSpeed),
+            Color = Hsl(color),
+        },
+        Modifiers =
+        {
+            new DragModifier { DragCoefficient = drag, Density = 1f },
+            new AgeModifier
+            {
+                Interpolators =
+                {
+                    new ScaleInterpolator
+                    {
+                        StartValue = new Vector2(startScale),
+                        EndValue = new Vector2(endScale),
+                    },
+                    new OpacityInterpolator { StartValue = opacity, EndValue = 0f },
+                },
+            },
+        },
+    };
+
+    private static ParticleColorParameter Hsl(Color color)
+    {
+        HslColor hsl = HslColor.FromRgb(color);
+        return new ParticleColorParameter(new Vector3(hsl.H, hsl.S, hsl.L));
     }
 }
 // [/snippet:Effects]
+
+// [snippet:Streak]
+/// <summary>
+/// Turns particles to face the way they fly, and stretches them: the faster, the
+/// longer. Add it after the modifier that sets their size.
+/// </summary>
+public class StreakModifier : Modifier
+{
+    public float LengthPerSpeed = 0.012f;
+
+    protected override unsafe void Update(float elapsedSeconds,
+        ParticleIterator iterator, int particleCount)
+    {
+        for (int i = 0; i < particleCount && iterator.HasNext; i++)
+        {
+            Particle* particle = iterator.Next();
+            var velocity = new Vector2(particle->Velocity[0], particle->Velocity[1]);
+            particle->Rotation = MathF.Atan2(velocity.Y, velocity.X);
+            particle->Scale[0] = particle->Scale[1]
+                * (1f + velocity.Length() * LengthPerSpeed);
+        }
+    }
+}
+// [/snippet:Streak]

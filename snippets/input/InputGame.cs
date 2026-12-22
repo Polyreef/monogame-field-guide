@@ -1,7 +1,7 @@
 // Code for the input chapter.
 using System;
-using System.Collections.Generic;
 using System.Text;
+using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -20,7 +20,6 @@ public class InputGame : Game
 
     // [snippet:PreviousFields]
     private KeyboardState _previousKeyboard;
-    private MouseState _previousMouse;
     // [/snippet:PreviousFields]
 
     public InputGame()
@@ -61,46 +60,129 @@ public class InputGame : Game
         // [/snippet:Edges]
     }
 
+    // [snippet:Setup]
+    protected override void Initialize()
+    {
+        InputHelper.Setup(this);
+        // Ignore a stick that isn't quite centred. The library doesn't by default.
+        for (int i = 0; i < InputHelper.GamePadDeadZone.Length; i++)
+            InputHelper.GamePadDeadZone[i] = GamePadDeadZone.Circular;
+
+        base.Initialize();
+    }
+    // [/snippet:Setup]
+
     // [snippet:UseInput]
     protected override void Update(GameTime gameTime)
     {
-        Input.Update();                                   // first thing, every frame
+        InputHelper.UpdateSetup(gameTime);                // first, in every frame
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-        _position += Input.Movement() * Speed * dt;
-
-        if (Input.WasPressed(Keys.Space) || Input.WasPressed(Buttons.A))
+        if (KeyboardCondition.Held(Keys.Right))
+            _position.X += Speed * dt;
+        if (KeyboardCondition.Pressed(Keys.Space)
+            || GamePadCondition.Pressed(GamePadButton.A, 0))
             Jump();
-        if (Input.WasPressed(Keys.Escape) || Input.WasPressed(Buttons.Back))
-            Exit();
+        if (MouseCondition.Pressed(MouseButton.LeftButton))
+            Shoot();
 
+        InputHelper.UpdateCleanup();                      // last
         base.Update(gameTime);
     }
     // [/snippet:UseInput]
 
+    // [snippet:UseControls]
+    private readonly Controls _controls = new(Controls.DefaultKeys());
+
+    private void MovePlayer(float dt)
+    {
+        _position += _controls.Movement() * Speed * dt;
+
+        if (_controls[GameAction.Jump].Pressed())
+            Jump();
+        if (_controls[GameAction.Jump].Released())
+            EndJumpEarly();                  // let go early for a lower jump
+    }
+    // [/snippet:UseControls]
+
+    // [snippet:RebindScreen]
+    private GameAction? _rebinding;          // the action that's waiting for a key
+
+    // Call this before the menu reads its input. Otherwise, the Enter that
+    // chose "Change key" would become the new key straight away.
+    private void UpdateRebinding()
+    {
+        if (_rebinding is not GameAction action)
+            return;
+
+        foreach (Keys key in InputHelper.NewKeyboard.GetPressedKeys())
+        {
+            if (!KeyboardCondition.Pressed(key))
+                continue;                    // it was already down before
+            if (key != Keys.Escape)          // Escape cancels
+                _controls.Rebind(action, key);
+            _rebinding = null;
+            break;
+        }
+    }
+    // [/snippet:RebindScreen]
+
+    // [snippet:Repeat]
+    // Menus: one step at once, then after 0.4 seconds, a step every 0.1 seconds.
+    private readonly ICondition _nextEntry =
+        new RepeatCondition(new KeyboardCondition(Keys.Down), 400, 100);
+
+    // A long press: triggers when E has been down for 0.8 seconds.
+    private readonly HoldCondition _openChest =
+        new HoldCondition(new KeyboardCondition(Keys.E), 800);
+
+    private void UpdateLongPresses()
+    {
+        if (_nextEntry.Pressed())
+            _selected++;
+        if (_openChest.Pressed())
+            OpenChest();
+        _ringFill = _openChest.Progress;     // 0 to 1, for a ring that fills up
+    }
+    // [/snippet:Repeat]
+    private int _selected;
+    private float _ringFill;
+
+    // [snippet:Tracked]
+    private readonly ICondition _closeMap =
+        new Apos.Input.Track.KeyboardCondition(Keys.Escape);
+    private readonly ICondition _pause =
+        new Apos.Input.Track.KeyboardCondition(Keys.Escape);
+
+    private void UpdateEscape()
+    {
+        if (_mapIsOpen && _closeMap.Pressed())
+            _mapIsOpen = false;              // this uses up the key press
+        if (_pause.Pressed())
+            Pause();                         // so this doesn't see it
+    }
+    // [/snippet:Tracked]
+    private bool _mapIsOpen;
+
     private void MouseBasics()
     {
         // [snippet:Mouse]
-        MouseState mouse = Mouse.GetState();
-
-        Point position = mouse.Position;    // in window pixels, from the top-left corner
-        bool held = mouse.LeftButton == ButtonState.Pressed;
-        bool clicked = held && _previousMouse.LeftButton == ButtonState.Released;
-        // +120 per notch away from you
-        int scroll = mouse.ScrollWheelValue - _previousMouse.ScrollWheelValue;
-
-        _previousMouse = mouse;
+        Point position = InputHelper.NewMouse.Position;   // from the top-left corner
+        bool clicked = MouseCondition.Pressed(MouseButton.LeftButton);
+        bool dragging = MouseCondition.HeldOnly(MouseButton.LeftButton);
+        Point moved = MouseCondition.PointerDelta;        // since the last frame
+        float notches = MouseCondition.ScrollDelta / 120f;      // +1: away from you
         // [/snippet:Mouse]
     }
 
     private void HitTest()
     {
         // [snippet:HitTest]
-        Rectangle playButton = new Rectangle(300, 200, 200, 60);
-        bool hovered = playButton.Contains(Input.MousePosition);
+        var chest = new Rectangle(300, 200, 64, 48);
+        bool hovered = chest.Contains(InputHelper.NewMouse.Position);
 
-        if (hovered && Input.LeftClicked)
-            StartGame();
+        if (hovered && MouseCondition.Pressed(MouseButton.LeftButton))
+            OpenChest();
         // [/snippet:HitTest]
     }
 
@@ -139,17 +221,13 @@ public class InputGame : Game
     private void GamePadBasics(float dt)
     {
         // [snippet:GamePad]
-        GamePadState pad = GamePad.GetState(PlayerIndex.One);
+        GamePadState pad = InputHelper.NewGamePad[0];          // the first gamepad
         if (pad.IsConnected)
         {
-            Vector2 stick = pad.ThumbSticks.Left;              // -1 to 1 on each axis; +Y is UP
+            Vector2 stick = pad.ThumbSticks.Left;              // -1 to 1; +Y is UP
             _velocity = new Vector2(stick.X, -stick.Y) * Speed;
 
-            if (pad.IsButtonDown(Buttons.A))                   // the bottom face button
-                Jump();
-
-            float throttle = pad.Triggers.Right;               // 0 to 1, analog
-            bool left = pad.DPad.Left == ButtonState.Pressed;
+            float throttle = pad.Triggers.Right;               // 0 to 1
         }
         // [/snippet:GamePad]
     }
@@ -157,14 +235,12 @@ public class InputGame : Game
     private void DeadZones()
     {
         // [snippet:DeadZone]
-        // Default: Circular, good for movement.
-        GamePadState normal = GamePad.GetState(PlayerIndex.One);
-        // Each axis on its own: straight up, down, left and right are easier to hit,
-        // which suits menus.
-        GamePadState menus = GamePad.GetState(PlayerIndex.One,
-            GamePadDeadZone.IndependentAxes);
+        // Both axes together: good for movement in every direction.
+        InputHelper.GamePadDeadZone[0] = GamePadDeadZone.Circular;
+        // Each axis on its own: straight lines are easier to hit.
+        InputHelper.GamePadDeadZone[0] = GamePadDeadZone.IndependentAxes;
         // Raw values: apply your own dead zone.
-        GamePadState raw = GamePad.GetState(PlayerIndex.One, GamePadDeadZone.None);
+        InputHelper.GamePadDeadZone[0] = GamePadDeadZone.None;
         // [/snippet:DeadZone]
     }
 
@@ -249,31 +325,23 @@ public class InputGame : Game
 
     // [snippet:TextInput]
     private readonly StringBuilder _playerName = new StringBuilder();
+    private readonly ICondition _backspace =
+        new RepeatCondition(new KeyboardCondition(Keys.Back), 400, 50);
     private const int MaxNameLength = 12;
 
-    protected override void Initialize()
+    private void UpdatePlayerName()
     {
-        Window.TextInput += OnTextInput;
-        base.Initialize();
-    }
+        foreach (TextInputEventArgs e in InputHelper.TextEvents)
+        {
+            if (!char.IsControl(e.Character) && _playerName.Length < MaxNameLength
+                && _hud.Characters.Contains(e.Character))   // only what the font can draw
+                _playerName.Append(e.Character);
+        }
 
-    private void OnTextInput(object sender, TextInputEventArgs e)
-    {
-        if (e.Key == Keys.Back)
-        {
-            if (_playerName.Length > 0)
-                _playerName.Length--;                 // delete the last character
-        }
-        else if (e.Key == Keys.Enter)
-        {
+        if (_backspace.Pressed() && _playerName.Length > 0)
+            _playerName.Length--;                           // delete the last character
+        if (KeyboardCondition.Pressed(Keys.Enter))
             ConfirmName(_playerName.ToString());
-        }
-        else if (!char.IsControl(e.Character)
-                 && _playerName.Length < MaxNameLength
-                 && _hud.Characters.Contains(e.Character))   // only what the font can draw
-        {
-            _playerName.Append(e.Character);
-        }
     }
     // [/snippet:TextInput]
 
@@ -290,112 +358,13 @@ public class InputGame : Game
 
     private void Jump() { }
     private void EndJumpEarly() { }
-    private void StartGame() { }
+    private void Shoot() { }
+    private void OpenChest() { }
+    private void Pause() { }
     private void StartDrag(int id, Vector2 p) { }
     private void Drag(int id, Vector2 p) { }
     private void EndDrag(int id) { }
     private void Fire(Vector2 p) { }
     private void Throw(Vector2 v) { }
     private void ConfirmName(string name) { }
-}
-
-// [snippet:Actions]
-public enum GameAction { Left, Right, Up, Down, Jump, Pause }
-
-/// <summary>
-/// Maps game actions to any number of keys and buttons. Players can rebind them.
-/// </summary>
-public class InputMap
-{
-    private readonly Dictionary<GameAction, List<Keys>> _keys = new();
-    private readonly Dictionary<GameAction, List<Buttons>> _buttons = new();
-
-    public InputMap Bind(GameAction action, params Keys[] keys)
-    {
-        if (!_keys.TryGetValue(action, out var list))
-            _keys[action] = list = new List<Keys>();
-        list.AddRange(keys);
-        return this;
-    }
-
-    public InputMap Bind(GameAction action, params Buttons[] buttons)
-    {
-        if (!_buttons.TryGetValue(action, out var list))
-            _buttons[action] = list = new List<Buttons>();
-        list.AddRange(buttons);
-        return this;
-    }
-
-    public void Clear(GameAction action)
-    {
-        _keys.Remove(action);
-        _buttons.Remove(action);
-    }
-
-    public bool IsDown(GameAction action)
-    {
-        if (_keys.TryGetValue(action, out var keys))
-            foreach (Keys key in keys)
-                if (Input.IsDown(key)) return true;
-        if (_buttons.TryGetValue(action, out var buttons))
-            foreach (Buttons button in buttons)
-                if (Input.IsDown(button)) return true;
-        return false;
-    }
-
-    public bool WasPressed(GameAction action)
-    {
-        if (_keys.TryGetValue(action, out var keys))
-            foreach (Keys key in keys)
-                if (Input.WasPressed(key)) return true;
-        if (_buttons.TryGetValue(action, out var buttons))
-            foreach (Buttons button in buttons)
-                if (Input.WasPressed(button)) return true;
-        return false;
-    }
-
-    public static InputMap CreateDefault() => new InputMap()
-        .Bind(GameAction.Left, Keys.Left, Keys.A)
-        .Bind(GameAction.Left, Buttons.DPadLeft, Buttons.LeftThumbstickLeft)
-        .Bind(GameAction.Right, Keys.Right, Keys.D)
-        .Bind(GameAction.Right, Buttons.DPadRight, Buttons.LeftThumbstickRight)
-        .Bind(GameAction.Up, Keys.Up, Keys.W)
-        .Bind(GameAction.Up, Buttons.DPadUp, Buttons.LeftThumbstickUp)
-        .Bind(GameAction.Down, Keys.Down, Keys.S)
-        .Bind(GameAction.Down, Buttons.DPadDown, Buttons.LeftThumbstickDown)
-        .Bind(GameAction.Jump, Keys.Space, Keys.Z)
-        .Bind(GameAction.Jump, Buttons.A)
-        .Bind(GameAction.Pause, Keys.Escape, Keys.P)
-        .Bind(GameAction.Pause, Buttons.Start);
-}
-// [/snippet:Actions]
-
-public class ActionUse
-{
-    private readonly InputMap _input = InputMap.CreateDefault();
-    private Vector2 _velocity;
-
-    public void Update()
-    {
-        // [snippet:ActionUse]
-        if (_input.WasPressed(GameAction.Jump))
-            _velocity.Y = -400f;
-        if (_input.IsDown(GameAction.Left))
-            _velocity.X = -150f;
-        // [/snippet:ActionUse]
-    }
-
-    public void Rebind()
-    {
-        // [snippet:Rebind]
-        // "Press a key for Jump": wait for any key, then bind it.
-        Keys[] pressed = Keyboard.GetState().GetPressedKeys();
-        if (pressed.Length > 0)
-        {
-            _input.Clear(GameAction.Jump);
-            _input.Bind(GameAction.Jump, pressed[0]);
-            _input.Bind(GameAction.Jump, Buttons.A);
-        }
-        // [/snippet:Rebind]
-    }
 }

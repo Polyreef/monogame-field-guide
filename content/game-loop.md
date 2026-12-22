@@ -10,7 +10,7 @@ Every game is a loop: read input, update the world a tiny amount, draw it, repea
 ## The lifecycle
 
 <figure class="fig diagram">
-<svg viewBox="0 0 800 340" role="img" aria-label="The MonoGame lifecycle. The constructor runs, then Initialize, then LoadContent. Then Update and Draw alternate in a loop, about sixty times a second, until Exit is called. After that, UnloadContent runs.">
+<svg viewBox="-14 0 844 340" role="img" aria-label="The MonoGame lifecycle. The constructor runs, then Initialize, then LoadContent. Then Update and Draw alternate in a loop, about sixty times a second, until Exit is called. After that, UnloadContent runs.">
 <defs><marker id="gl-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker></defs>
 <rect class="box" x="10" y="118" width="140" height="46" rx="8"/><text x="80" y="146" text-anchor="middle" class="mono">Game1()</text>
 <rect class="box" x="185" y="118" width="140" height="46" rx="8"/><text x="255" y="146" text-anchor="middle" class="mono">Initialize()</text>
@@ -60,9 +60,12 @@ The very first `Update` call is special: MonoGame makes it before the loop start
 
 ## Delta time: moving at the same speed everywhere
 
-Here's the first real interactive program in this guide: a square you move with the arrow keys.
+Here's the first real interactive program in this guide: a square you move with the arrow keys. In `Game1.cs`, add these fields to the ones that are there, and replace the template's `LoadContent`, `Update` and `Draw`:
 
 ```csharp file="snippets/game-loop/LoopGame.cs" region="Fields"
+```
+
+```csharp file="snippets/game-loop/LoopGame.cs" region="Load"
 ```
 
 ```csharp file="snippets/game-loop/LoopGame.cs" region="Update"

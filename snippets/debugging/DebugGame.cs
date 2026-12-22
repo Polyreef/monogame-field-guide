@@ -1,8 +1,11 @@
 using System;
 using System.Diagnostics;
+using Apos.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MonoGame.Extended;
+using MonoGame.Extended.ViewportAdapters;
 
 namespace Debugging;
 
@@ -10,11 +13,10 @@ public class DebugGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private DebugView _debug;
-    private KeyboardState _keys, _previousKeys;
+    private BoxingViewportAdapter _viewport;
+    private OrthographicCamera _camera;
     private Rectangle _playerHitbox = new(100, 100, 12, 16);
     private Vector2 _playerVelocity = new(60, -20);
-    private Matrix _camera = Matrix.Identity;
 
     public DebugGame()
     {
@@ -22,36 +24,47 @@ public class DebugGame : Game
         Content.RootDirectory = "Content";
     }
 
+    protected override void Initialize()
+    {
+        base.Initialize();
+        _viewport = new BoxingViewportAdapter(Window, GraphicsDevice, 480, 270);
+        _camera = new OrthographicCamera(_viewport);
+        InputHelper.Setup(this);
+    }
+
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        _debug = new DebugView(GraphicsDevice);
     }
 
-    private bool Pressed(Keys key) => _keys.IsKeyDown(key) && _previousKeys.IsKeyUp(key);
-
     // [snippet:FrameStep]
-    private bool _paused;
+    private readonly DebugView _debug = new();
+    private bool _frozen;
 
     protected override void Update(GameTime gameTime)
     {
-        _previousKeys = _keys;
-        _keys = Keyboard.GetState();
+        InputHelper.UpdateSetup(gameTime);
 
-        if (Pressed(Keys.F1))
+        if (KeyboardCondition.Pressed(Keys.F1))
             _debug.Enabled = !_debug.Enabled;
-        if (Pressed(Keys.F2))
-            _paused = !_paused;                          // freeze the game
-        bool step = _paused && Pressed(Keys.F4);         // one frame forward
+        if (KeyboardCondition.Pressed(Keys.F2))
+            _frozen = !_frozen;
+        bool step = _frozen && KeyboardCondition.Pressed(Keys.F4);  // one frame forward
 
-        if (!_paused || step)
+        if (!_frozen || step)
+        {
+            _debug.Clear();              // a frozen game keeps its shapes on the screen
             UpdateGame(gameTime);
+        }
+
         base.Update(gameTime);
+        InputHelper.UpdateCleanup();
     }
     // [/snippet:FrameStep]
 
     private void UpdateGame(GameTime gameTime)
     {
+        _playerHitbox.X += 1;
         // [snippet:DebugUse]
         // Anywhere in the game's update: show what the code is working with.
         _debug.Box(_playerHitbox, Color.Lime);
@@ -73,10 +86,11 @@ public class DebugGame : Game
 
     protected override void Draw(GameTime gameTime)
     {
+        _viewport.Reset();
         GraphicsDevice.Clear(Color.CornflowerBlue);
-        // ... draw the game with _camera ...
+        // ... draw the game with _camera.GetViewMatrix() ...
         // [snippet:DebugDraw]
-        _debug.Draw(_spriteBatch, _camera);      // after the game, before the HUD
+        _debug.Draw(_spriteBatch, _camera.GetViewMatrix());
         // [/snippet:DebugDraw]
         base.Draw(gameTime);
     }

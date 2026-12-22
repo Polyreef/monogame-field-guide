@@ -82,8 +82,7 @@ public class VirtualScreen : IDisposable
         int width = (int)(Width * scale);
         int height = (int)(Height * scale);
         Destination = new Rectangle((windowWidth - width) / 2,
-            (windowHeight - height) / 2,
-            width, height);
+            (windowHeight - height) / 2, width, height);
     }
 
     public void Dispose() => _target.Dispose();

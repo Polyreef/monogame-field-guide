@@ -3,6 +3,7 @@ title: C# for game developers
 nav: C# for game developers
 description: The parts of C# you need for MonoGame, from variables and classes to structs, collections, inheritance, events and lambdas, with the game-specific traps to avoid.
 level: beginner
+names: no
 ---
 
 MonoGame games are written in **C#**, a modern, statically typed language from Microsoft. This chapter covers the parts of C# you'll use constantly in games, with a focus on the details that trip people up in game code. If you already know C#, skim the sections on [structs](#structs-and-the-copy-trap) and [removing items while looping](#removing-items-while-looping) and move on. If you've never programmed at all, read this chapter alongside a beginner course such as Microsoft's free [C# tutorials](https://learn.microsoft.com/dotnet/csharp/tour-of-csharp/tutorials/), and come back to it whenever later chapters use something unfamiliar.
@@ -156,6 +157,15 @@ An interface describes what something can do without saying how. A class can inh
 ```
 
 **Static** members belong to the class itself, not to any object, so there's exactly one of each. They're handy for constants and settings. Be careful with static *state* that changes during play: it's shared by everything and easy to forget to reset when the player starts a new game.
+
+### Extension methods
+
+A static class can also add methods to a type that somebody else wrote. The word `this` before the first parameter makes a method an **extension method**:
+
+```csharp file="snippets/csharp-primer/Primer.cs" region="Extension"
+```
+
+Libraries use them a lot: `_spriteBatch.FillRectangle(...)` looks like a part of MonoGame, but it comes from [MonoGame.Extended](first-project.html#adding-a-library). An extension method only works in files that have the `using` line for its namespace. If that line is missing, you get `error CS1061`, which says that the type "does not contain a definition for" the method.
 
 ## Null
 

@@ -152,7 +152,7 @@ MonoGame runs on Xbox, PlayStation and Nintendo Switch, but the code for console
 |---|---|
 | Nintendo Switch and Switch 2 | Register as a [Nintendo developer](https://developer.nintendo.com/register). Then fill in the MonoGame authorization form in the program's middleware list. MonoGame's documentation says Nintendo has no open registration for Switch 2 at the moment. |
 | PlayStation 4 and 5 | Register as a [PlayStation Partner](https://partners.playstation.net/), then request access in the PlayStation developer forums. |
-| Xbox One and Xbox Series | Join [ID@Xbox](https://developer.microsoft.com/en-US/games/publish/), then email `idsetup@xbox.com`, with `console@monogame.net` in copy, asking for access to MonoGame for Xbox. |
+| Xbox One and Xbox Series | Join [ID@Xbox](https://developer.microsoft.com/games/publish), then email `idsetup@xbox.com`, with `console@monogame.net` in copy, asking for access to MonoGame for Xbox. |
 
 Questions go to `console@monogame.net`.
 
@@ -166,17 +166,40 @@ MonoGame's console versions use their own .NET runtime with **ahead-of-time comp
 - **LINQ** works but is slow, and it creates garbage. The garbage collector is slower on consoles too, so stutters show more: see [Performance](performance.html#garbage).
 - **Saving, loading and achievements are asynchronous** on consoles. Design the game so that saving can take a while without freezing it.
 
-You can check most of this on your own computer. Publish the game with Native AOT and play through all of it, every menu, level and transition, not just the start. Also add `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>` to the platform project, **rebuild**, and fix the warnings it reports in your code. When I published Brick Breaker with Native AOT, it ran without changes; the only warning came from MonoGame itself.
+You can check most of this on your own computer. Publish the game with Native AOT and play through all of it, every menu, level and transition, not just the start. Also add `<EnableTrimAnalyzer>true</EnableTrimAnalyzer>` to the platform project, **rebuild**, and fix the warnings it reports in your code. When I did that with this guide's games, two of their libraries needed [a small fix](publishing.html#aot-libraries).
 
 Each console maker also has a list of requirements a game must meet before release, covering things like saving, user accounts and disconnected controllers. You'll get those with the development tools.
 
 ## The web
 
-MonoGame doesn't run in web browsers yet. The MonoGame team has announced a **WebGL2** platform for version 3.8.7, and the DesktopGL4 back end added in 3.8.6 was described as a step towards it.
+MonoGame games are on their way into web browsers. Version 3.8.7 adds a **WebGL2** platform: your C# code is compiled to WebAssembly, and the finished game is an ordinary website, which you can upload to itch.io or GitHub Pages. Its first preview came out on 5 December 2026. I haven't built a game with it yet, so this section summarises [MonoGame's own guide](https://docs.monogame.net/articles/getting_started/web.html).
 
-Today, [KNI](https://github.com/kniengine/kni) runs XNA-style games in browsers. It's an open-source framework derived from MonoGame and XNA Touch, with a Blazor WebAssembly platform that draws with WebGL. Its current packages are `nkast.Kni.Platform.Blazor.GL` (version 4.3.9001, from August 2026) and the `nkast.Xna.Framework` packages it depends on. Most game code carries over, since the `Game` class, `SpriteBatch` and the input classes work the same way; the project setup and packages are KNI's own.
+Install the WebAssembly tools for .NET 10 and the templates of the preview, and create a game with two platforms:
 
-Wherever the game runs in a browser, browsers add their own limits: sound can only start after the player has clicked or pressed a key, there's no ordinary file system for saves, and the download size decides how long players wait before they can play.
+```bash
+dotnet workload install wasm-tools
+dotnet new install MonoGame.Templates.CSharp@3.8.7-preview.1
+dotnet new monogame -n WebGame --Platforms gl4 web
+```
+
+Work on the game with **DesktopGL4**, where the debugger works as usual. `dotnet run --project Platforms/WebGL2` shows it in the browser, but slowly, because the code is interpreted there. To see how fast it really is, publish it:
+
+```bash
+dotnet publish Platforms/WebGL2 -c Release -o publish
+```
+
+The website is in `publish/wwwroot`. It needs a web server, so opening `index.html` from your disk doesn't work. For itch.io, zip the *contents* of that folder and upload them as an HTML game.
+
+A browser has rules of its own:
+
+- **Sound starts after the first click or key press.** Music that you start earlier plays silently. A title screen that says "Click to start" solves this.
+- **Players wait for the whole `Content` folder** before the game starts. Keep it small, or split it into *asset packs* that are loaded later.
+- **There's no ordinary file system for saves.** What you save with MonoGame's `StorageContainer` goes into the browser's storage, which holds about 5 MB for each website.
+- **The page decides the size.** The game gets the size of its place on the page, so use a [virtual resolution](render-targets.html#resolution-independence) or a [viewport adapter](camera.html#one-view-for-every-window-size).
+- **Libraries have to survive Native AOT and trimming**, as described in [Publishing](publishing.html#aot-libraries).
+- **Gamepads don't rumble**, and their triggers are either fully pressed or not at all.
+
+Until 3.8.7 is finished, [KNI](https://github.com/kniengine/kni) is the proven way to run XNA-style games in browsers. It's an open-source fork of MonoGame with a Blazor WebAssembly platform that draws with WebGL (`nkast.Kni.Platform.Blazor.GL`, version 4.3.9001 from August 2026). Most game code carries over, since the `Game` class, `SpriteBatch` and the input classes work the same way; the project setup and packages are KNI's own.
 
 ## Common mistakes
 

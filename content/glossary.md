@@ -34,6 +34,8 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Blend state.** The setting that decides how a pixel being drawn combines with the colour already there: covering it, mixing with it or adding to it. See [Transparency and blend states](drawing-sprites.html#transparency-and-blend-states).
 
+**Body.** An object in a physics engine: it has a position, a speed and one or more shapes, and the engine moves it. See [A world, in meters](physics.html#a-world-in-meters).
+
 **Bone.** A part of a 3D model with its own transform, such as a wheel or an arm. Moving a bone moves the meshes attached to it. See [Bones, meshes and parts](3d-models.html#bones-meshes-and-parts).
 
 **Bounding box.** The smallest rectangle, or box in 3D, that contains an object. Testing bounding boxes is a cheap first check for collisions and visibility. A *bounding sphere* does the same job with a circle or ball.
@@ -46,6 +48,8 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Camera.** In 2D, a transform matrix passed to `SpriteBatch.Begin`, which decides which part of the world appears on screen, and how zoomed and rotated. In 3D, the view and projection matrices. See [Cameras](camera.html).
 
+**Checkpoint.** A place in a level where the player starts again after a mistake.
+
 **Component.** A reusable piece of behaviour or data attached to a game object, such as *health* or *follows the player*. Building objects from components instead of deep class hierarchies is called *composition*. See [Components](architecture.html#components). MonoGame also has its own `GameComponent` class, described in [Game components and services](game-loop.html#game-components-and-services).
 
 **Content Builder.** The small program in a project's `Content/` folder that turns the files in `Content/Assets` into files the game can load, during every build. Its rules are C# code in `Content/Builder/Builder.cs`. It has been the recommended way to build content since MonoGame 3.8.6. See [The content pipeline](content-pipeline.html).
@@ -53,6 +57,8 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 **Content pipeline.** The process that turns source assets, such as PNG images and WAV sounds, into the optimised `.xnb` files the game loads with `Content.Load`. See [The content pipeline](content-pipeline.html).
 
 **ContentManager.** The class behind a game's `Content` property, which loads built assets and keeps one copy of each, so loading the same name twice returns the same object. See [Loading content at runtime](content-pipeline.html#loading-content-at-runtime).
+
+**Coyote time.** The moment after running off a ledge in which a jump still works. Named after the cartoon coyote who only falls once he notices. See [Responsive controls](game-feel.html#responsive-controls).
 
 **Culling.** Skipping what won't be seen: objects outside the camera's view, or 3D triangles that face away from it. See [Drawing only what's visible](camera.html#drawing-only-whats-visible) and [Winding order and culling](3d-basics.html#winding-order-and-culling).
 
@@ -76,7 +82,9 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Effect.** MonoGame's name for a shader together with its settings, loaded from a compiled `.fx` file. See [Shaders](shaders.html).
 
-**Emitter.** The part of a particle system that creates particles at a position, with settings such as their speed, colour and lifetime. See [The emitter](particles.html#the-emitter).
+**Emitter.** The part of a particle system that creates particles at a position, with settings such as their speed, colour and lifetime. See [Your first effect](particles.html#the-settings).
+
+**Entity.** A thing in the game's world: a player, an enemy, a bullet. See *ECS*.
 
 **Exception.** An error that stops the current code, such as using an object that was never created. Unless it's caught, it ends the game with a message and a *stack trace*. See [Reading an exception](debugging.html#reading-an-exception).
 
@@ -112,11 +120,21 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 ## I
 
+**Immediate-mode UI.** A way to write menus in which each frame describes the whole interface again, as with Dear ImGui. Quick to write, and common for debug panels. See [Changing values while the game runs](debugging.html#changing-values-while-the-game-runs).
+
 **Importer.** The first step of the content pipeline for an asset: it reads the source file. A **processor** then turns the result into the game's format, a **writer** saves it in an `.xnb` file, and a **reader** loads it in the game. See [Content extensions](content-extensions.html).
 
 **Index buffer.** A list of numbers on the graphics card that say which vertices make up each triangle, so that corners shared by several triangles are stored once. See [Vertices and indices](3d-basics.html#vertices-and-indices-a-cube).
 
+## J
+
+**Joint.** A connection between two bodies in a physics engine, such as a hinge or a rope. See [Joints](physics.html#joints).
+
+**Jump buffering.** Remembering a jump that was pressed a moment too early, and doing it when the player lands. See [Responsive controls](game-feel.html#responsive-controls).
+
 ## K
+
+**Kerning.** Moving certain pairs of letters, such as *AV*, closer together so that text looks even.
 
 **KNI.** A fork of MonoGame that adds a web browser target, using Blazor and WebGL, among other changes. See [The web](mobile-console-web.html#the-web).
 
@@ -136,6 +154,10 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Mipmaps.** Smaller copies of a texture, made in advance, which the graphics card uses when the texture is drawn small, so it doesn't shimmer. See [Processor settings](content-pipeline.html#processor-settings).
 
+**Mod.** A change or an addition to a finished game, made by its players. See [Write mods in C#](projects-to-explore.html#modding).
+
+**Modifier.** In MonoGame.Extended's particle system, a rule that changes particles while they live, such as gravity or fading out. See [Modifiers](particles.html#modifiers-what-happens-to-it-later).
+
 **Multisampling.** Smoothing the jagged edges of shapes by sampling each pixel at several points. See [Multisampling](window-and-graphics.html#multisampling).
 
 ## N
@@ -146,15 +168,17 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Normalize.** To scale a vector to a length of 1, keeping its direction. See [Direction and distance](math.html#direction-and-distance).
 
-**NuGet.** The package manager for .NET. MonoGame and the libraries around it are NuGet packages. See [Adding a library](ecosystem.html#adding-a-library).
+**NuGet.** The package manager for .NET. MonoGame and the libraries around it are NuGet packages. See [Adding a library](first-project.html#adding-a-library).
 
 ## O
 
 **Object pool.** A set of objects that are reused instead of being created and thrown away, which avoids garbage. See [Object pools](performance.html#object-pools).
 
+**One-way platform.** A platform that's only solid from above, so you can jump up through it and land on it. See [Little Blue Hood](platformer-1.html).
+
 **Origin.** The point of a sprite, measured in its own pixels, that's placed at the drawing position and that the sprite rotates and scales around. See [Origin](drawing-sprites.html#origin-the-point-everything-happens-around).
 
-**Overlay.** A scene drawn on top of another, such as a pause menu over the paused game. See [A scene manager](architecture.html#a-scene-manager).
+**Overlay.** A screen drawn on top of another, such as a pause menu over the paused game. See [The screen manager](architecture.html#a-scene-manager).
 
 ## P
 
@@ -188,11 +212,13 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Sampler state.** How a texture is read when it's drawn larger or smaller than its size, or beyond its edges: smooth or sharp, clamped or repeating. See [Crisp pixel art](drawing-sprites.html#crisp-pixel-art).
 
-**Scene.** One screen of a game, such as the title, a level or the pause menu, with its own update and drawing. A *scene manager* switches between them. See [Scenes](architecture.html#scenes).
+**Screen.** One self-contained part of a game, such as the title, a level or the pause menu, with its own update and drawing. A *screen manager* switches between them. Other frameworks call it a *scene* or a *state*. See [Screens](architecture.html#scenes).
 
 **Screen shake.** Moving the camera briefly and randomly to make an impact feel strong. See [Screen shake](game-feel.html#screen-shake).
 
 **Self-contained.** Published together with the .NET runtime, so players don't need to install anything to run the game. See [Self-contained publishing](publishing.html#self-contained-publishing).
+
+**Sensor.** A shape in a physics engine that reports what touches it, but doesn't stop anything, such as a finish line or a pickup. See [Sensors](physics.html#sensors).
 
 **Shader.** A program that runs on the graphics card. See *pixel shader*, *vertex shader* and *effect*.
 
@@ -216,6 +242,8 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Texture.** An image loaded onto the graphics card, `Texture2D` in MonoGame. See [Textures and the SpriteBatch](drawing-sprites.html#textures-and-the-spritebatch).
 
+**Tiled.** A free editor for tilemaps. MonoGame.Extended loads its maps. See [Making a map in Tiled](tilemaps.html#maps-made-in-tiled).
+
 **Tilemap.** A level built from a grid of small images, the *tiles*, which are cut from one image, the *tileset*. See [Tilemaps](tilemaps.html).
 
 **Trauma.** A number from 0 to 1 that drives screen shake. Hits add to it, it fades over time, and the shake grows with its square. See [Screen shake](game-feel.html#screen-shake).
@@ -236,11 +264,15 @@ For the code that goes with these words, see the [cheat sheet](cheat-sheet.html)
 
 **Viewport.** The rectangle of the screen, or of a render target, that's being drawn to. See [Drawing: viewport, clear and colour](window-and-graphics.html#drawing-viewport-clear-and-colour).
 
+**Viewport adapter.** A helper of MonoGame.Extended that fits a game of a fixed size into any window, for example with black bars. See [One view for every window size](camera.html#one-view-for-every-window-size).
+
 **Virtual resolution.** The fixed size a game is designed and drawn at, which is then scaled to fit the real window. See [Resolution independence](render-targets.html#resolution-independence).
 
 **Vsync.** Vertical sync: waiting for the monitor to finish showing one picture before showing the next. It prevents tearing and limits the frame rate to the monitor's refresh rate. See [Vsync and frame rate](window-and-graphics.html#vsync-and-frame-rate).
 
 ## W
+
+**WebGL2.** The standard for drawing in web browsers, and the name of MonoGame's web platform, which is in preview. See [The web](mobile-console-web.html#the-web).
 
 **Winding order.** The order of a triangle's corners, clockwise or counter-clockwise as the camera sees them, which decides which side is its front. See [Winding order and culling](3d-basics.html#winding-order-and-culling).
 

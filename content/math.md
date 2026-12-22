@@ -80,11 +80,11 @@ Because screen Y points **down**, angles turn the opposite way from school diagr
 <path class="line" d="M200 35 V300" marker-end="url(#mt-arr2)"/>
 <text x="352" y="170" class="mono small">+X</text><text x="208" y="318" class="mono small">+Y</text>
 <circle cx="310" cy="165" r="6" class="fill-cf"/><text x="318" y="150" class="mono small">0</text>
-<circle cx="200" cy="275" r="6" class="fill-cf"/><text x="214" y="270" class="mono small">π/2 (90°)</text>
-<circle cx="90" cy="165" r="6" class="fill-cf"/><text x="30" y="152" class="mono small">π (180°)</text>
+<circle cx="200" cy="275" r="6" class="fill-cf"/><text x="214" y="297" class="mono small">π/2 (90°)</text>
+<circle cx="90" cy="165" r="6" class="fill-cf"/><text x="82" y="152" text-anchor="end" class="mono small">π (180°)</text>
 <circle cx="200" cy="55" r="6" class="fill-cf"/><text x="214" y="50" class="mono small">-π/2 (-90°)</text>
 <path class="line hot" d="M262 95 A 95 95 0 0 1 270 230" fill="none" marker-end="url(#mt-arr2)" style="stroke-width:3"/>
-<text x="292" y="236" class="small">positive = clockwise</text>
+<text x="298" y="254" class="small">positive = clockwise</text>
 <text x="400" y="100" class="mono">Atan2(y, x)</text>
 <text x="400" y="124" class="small muted">vector to angle,</text>
 <text x="400" y="144" class="small muted">from -π to π</text>
@@ -139,7 +139,7 @@ To bounce off a surface, reflect the velocity around the surface's **normal**, t
 ```csharp file="snippets/math/MathExamples.cs" region="Reflect"
 ```
 
-For walls aligned with the screen axes, reflecting is just flipping the sign of one component: `Velocity.X = -Velocity.X` for a side wall. Brick Breaker does exactly that.
+For walls aligned with the screen axes, reflecting is just flipping the sign of one component: `Velocity.X = -Velocity.X` for a side wall. [Brick Breaker](project-brick-breaker.html#step-4-the-ball) uses `Reflect`, because its round ball can also hit a brick's corner, and then the normal is slanted.
 
 ## Velocity and acceleration
 
@@ -208,7 +208,7 @@ MonoGame 3.8.5 added its own generator, `MathHelper.Random` (a fast generator ca
 
 Colors are structs with four bytes (R, G, B, A), and most operations mirror vectors: `Lerp` blends, and multiplying scales every channel, including alpha.
 
-`Color.FromHSV` builds a colour from **hue** (0 to 360 around the colour wheel), **saturation** and **value** (both 0 to 1), which makes rainbow effects and colour variations easy. Its counterpart `ToHSV` returned wrong hues in MonoGame 3.8.6.1 testing (`Color.Blue` gave a hue of 4 instead of 240), so convert to HSV yourself if you need it.
+`Color.FromHSV` builds a colour from **hue** (0 to 360 around the colour wheel), **saturation** and **value** (both 0 to 1), which makes rainbow effects and colour variations easy. Its counterpart `ToHSV` returned wrong hues in MonoGame 3.8.6.1 testing (`Color.Blue` gave a hue of 4 instead of 240), so convert to HSV yourself if you need it. The previews of 3.8.7 fix this.
 
 ## Matrices
 
@@ -217,7 +217,7 @@ A `Matrix` stores a combination of moves (**translation**), rotations and scales
 ```csharp file="snippets/math/MathExamples.cs" region="Matrix"
 ```
 
-Order matters. In the test, scale-rotate-move took `(1, 0)` to `(10, 2)`, while move-scale-rotate took it to `(0, 22)`. You'll use matrices mainly for [cameras](camera.html), where `SpriteBatch.Begin` accepts a transform matrix, and its **inverse** converts mouse positions back into the world. In [3D](3d-basics.html), they're everywhere.
+Order matters. In the test, scale-rotate-move took `(1, 0)` to `(10, 2)`, while move-scale-rotate took it to `(0, 22)`. You'll use matrices mainly for [cameras](camera.html), where `SpriteBatch.Begin` accepts a transform matrix, and its **inverse** converts mouse positions back into the world. The camera of MonoGame.Extended builds both for you. In [3D](3d-basics.html), they're everywhere.
 
 ## Pitfalls
 

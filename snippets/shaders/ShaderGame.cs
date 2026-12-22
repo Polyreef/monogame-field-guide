@@ -7,7 +7,6 @@ public class ShaderGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private Texture2D _hero, _slime;
     private Effect _flash, _wave, _outline, _crt;
     private EffectParameter _flashAmount, _waveTime;
     private RenderTarget2D _gameImage;
@@ -19,6 +18,7 @@ public class ShaderGame : Game
     }
 
     // [snippet:Load]
+    private Texture2D _hero;
     private Effect _grayscale;
     private EffectParameter _grayAmount;
 
@@ -31,7 +31,6 @@ public class ShaderGame : Game
         _grayAmount = _grayscale.Parameters["Amount"];     // look it up once
         // [/snippet:Load]
 
-        _slime = Content.Load<Texture2D>("Sprites/slime");
         _flash = Content.Load<Effect>("Effects/Flash");
         _flashAmount = _flash.Parameters["Amount"];
 
@@ -42,14 +41,16 @@ public class ShaderGame : Game
         _waveTime = _wave.Parameters["Time"];
 
         _outline = Content.Load<Effect>("Effects/Outline");
-        var texel = new Vector2(1f / _slime.Width, 1f / _slime.Height);
+        var texel = new Vector2(1f / _hero.Width, 1f / _hero.Height);
         _outline.Parameters["TexelSize"].SetValue(texel);
         _outline.Parameters["OutlineColor"].SetValue(Color.Yellow.ToVector4());
         // [/snippet:SetUp]
 
         _crt = Content.Load<Effect>("Effects/Crt");
         _gameImage = new RenderTarget2D(GraphicsDevice, 320, 180);
+    // [snippet:Load]
     }
+    // [/snippet:Load]
 
     protected override void Draw(GameTime gameTime)
     {
@@ -79,23 +80,23 @@ public class ShaderGame : Game
     {
         // [snippet:OneValuePerBatch]
         // Wrong: sprites are drawn when End is called, all with the last value,
-        // so both slimes come out white.
+        // so both heroes come out white.
         _spriteBatch.Begin(effect: _flash);
         _flashAmount.SetValue(0f);
-        _spriteBatch.Draw(_slime, left, Color.White);
+        _spriteBatch.Draw(_hero, left, Color.White);
         _flashAmount.SetValue(1f);
-        _spriteBatch.Draw(_slime, right, Color.White);
+        _spriteBatch.Draw(_hero, right, Color.White);
         _spriteBatch.End();
 
         // Right: one batch for each value.
         _flashAmount.SetValue(0f);
         _spriteBatch.Begin(effect: _flash);
-        _spriteBatch.Draw(_slime, left, Color.White);
+        _spriteBatch.Draw(_hero, left, Color.White);
         _spriteBatch.End();
 
         _flashAmount.SetValue(1f);
         _spriteBatch.Begin(effect: _flash);
-        _spriteBatch.Draw(_slime, right, Color.White);
+        _spriteBatch.Draw(_hero, right, Color.White);
         _spriteBatch.End();
         // [/snippet:OneValuePerBatch]
     }

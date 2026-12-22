@@ -23,13 +23,6 @@ public class Crate
 public class Basics3DGame : Game
 {
     private readonly GraphicsDeviceManager _graphics;
-    private SpriteBatch _spriteBatch;
-    private SpriteFont _font;
-    private readonly OrbitCamera _camera = new();
-    private MouseState _previousMouse;
-    private Texture2D _crateTexture, _groundTexture;
-    private VertexPositionNormalTexture[] _ground;
-    private Crate _hovered;
 
     public Basics3DGame()
     {
@@ -39,7 +32,11 @@ public class Basics3DGame : Game
     }
 
     // [snippet:Load]
+    private SpriteBatch _spriteBatch;
+    private SpriteFont _font;
     private BasicEffect _effect;
+    private Texture2D _crateTexture, _groundTexture;
+    private VertexPositionNormalTexture[] _ground;
     private VertexBuffer _cubeVertices;
     private IndexBuffer _cubeIndices;
     private readonly List<Crate> _crates = new();
@@ -102,19 +99,28 @@ public class Basics3DGame : Game
     }
     // [/snippet:Lighting]
 
+    // [snippet:CameraUpdate]
+    private readonly OrbitCamera _camera = new();
+    private MouseState _previousMouse;
+
     protected override void Update(GameTime gameTime)
     {
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        var mouse = Mouse.GetState();
-        // [snippet:CameraUpdate]
+        MouseState mouse = Mouse.GetState();
         _camera.Update(dt, Keyboard.GetState(), mouse, _previousMouse);
         // [/snippet:CameraUpdate]
+        // [snippet:Hover]
         _hovered = CrateUnder(mouse.Position);
+        // [/snippet:Hover]
+        // [snippet:CameraUpdate]
         _previousMouse = mouse;
         base.Update(gameTime);
     }
+    // [/snippet:CameraUpdate]
 
     // [snippet:Picking]
+    private Crate _hovered;                   // the crate under the mouse, or null
+
     // The cube's own corners, before its World matrix moves it.
     private static readonly BoundingBox UnitCube =
         new(new Vector3(-0.5f), new Vector3(0.5f));
@@ -173,9 +179,12 @@ public class Basics3DGame : Game
         foreach (var crate in _crates)
         {
             _effect.World = crate.World;
-            // Make the crate under the mouse glow a little.
+            // [/snippet:Draw]
+            // [snippet:Glow]
             _effect.EmissiveColor =
                 crate == _hovered ? new Vector3(0.25f, 0.2f, 0f) : Vector3.Zero;
+            // [/snippet:Glow]
+            // [snippet:Draw]
             _effect.CurrentTechnique.Passes[0].Apply();
             GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, 12);
         }

@@ -1,6 +1,5 @@
 // Code for the cheat sheet. Every region compiles against MonoGame 3.8.6.1.
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -19,31 +18,31 @@ public class Game1 : Game
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
-    public Game1()                                  // 1. no graphics device yet
+    public Game1()                               // 1. no graphics device yet
     {
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
     }
 
-    protected override void Initialize()           // 2. the device exists now
+    protected override void Initialize()         // 2. the device exists now
     {
-        base.Initialize();                          // this calls LoadContent
+        base.Initialize();                       // this calls LoadContent
     }
 
-    protected override void LoadContent()          // 3. load assets here
+    protected override void LoadContent()        // 3. load assets here
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
     }
 
-    protected override void Update(GameTime gameTime)   // 4. every frame: logic
+    protected override void Update(GameTime gameTime) // 4. each frame: logic
     {
         if (Keyboard.GetState().IsKeyDown(Keys.Escape))
             Exit();
         base.Update(gameTime);
     }
 
-    protected override void Draw(GameTime gameTime)     // 5. every frame: drawing
+    protected override void Draw(GameTime gameTime)   // 5. each frame: drawing
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
         _spriteBatch.Begin();
@@ -106,9 +105,9 @@ public class Sheet : Game
         _graphics.ApplyChanges();
 
         int screenWidth = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width;
-        Rectangle window = Window.ClientBounds;          // the window's size and place
+        Rectangle window = Window.ClientBounds;      // the window's size and place
         Rectangle drawArea = GraphicsDevice.Viewport.Bounds;
-        bool focused = IsActive;                         // false when in the background
+        bool focused = IsActive;                     // false when in the background
         // [/snippet:WindowRuntime]
     }
 
@@ -143,7 +142,8 @@ public class Sheet : Game
         _spriteBatch.Draw(_player, new Vector2(100, 100), Color.White);
 
         // Stretched to fill a rectangle; half transparent.
-        _spriteBatch.Draw(_player, new Rectangle(200, 100, 64, 64), Color.White * 0.5f);
+        var area = new Rectangle(200, 100, 64, 64);
+        _spriteBatch.Draw(_player, area, Color.White * 0.5f);
 
         // Everything: one frame of a sprite sheet, rotated around its centre,
         // scaled, flipped, at a layer depth (only used by some sort modes).
@@ -179,7 +179,8 @@ public class Sheet : Game
     private void DrawText(int score)
     {
         // [snippet:Text]
-        _spriteBatch.DrawString(_font, $"Score: {score}", new Vector2(20, 20), Color.White);
+        _spriteBatch.DrawString(_font, $"Score: {score}", new Vector2(20, 20),
+            Color.White);
 
         // Centred: measure, then use half the size as the origin.
         string title = "Game Over";
@@ -198,8 +199,10 @@ public class Sheet : Game
         _keys = Keyboard.GetState();
 
         bool held = _keys.IsKeyDown(Keys.Right);
-        bool pressed = _keys.IsKeyDown(Keys.Space) && _previousKeys.IsKeyUp(Keys.Space);
-        bool released = _keys.IsKeyUp(Keys.Space) && _previousKeys.IsKeyDown(Keys.Space);
+        bool pressed = _keys.IsKeyDown(Keys.Space)
+            && _previousKeys.IsKeyUp(Keys.Space);
+        bool released = _keys.IsKeyUp(Keys.Space)
+            && _previousKeys.IsKeyDown(Keys.Space);
 
         // Movement that's the same speed diagonally.
         Vector2 move = Vector2.Zero;
@@ -278,17 +281,18 @@ public class Sheet : Game
     {
         // [snippet:Vectors]
         Vector2 toEnemy = enemy - _position;
-        float distance = toEnemy.Length();                 // or Vector2.Distance(a, b)
-        Vector2 direction = toEnemy / distance;            // length 1; check distance > 0
-        bool near = Vector2.DistanceSquared(enemy, _position) < 100f * 100f;  // no root
+        float distance = toEnemy.Length();              // or Vector2.Distance(a, b)
+        Vector2 direction = toEnemy / distance;         // length 1, if distance > 0
+        bool near = toEnemy.LengthSquared() < 100f * 100f;   // no square root
 
-        float angle = MathF.Atan2(toEnemy.Y, toEnemy.X);   // radians, clockwise from +x
+        // An angle in radians, clockwise from +x, and the direction it points to.
+        float angle = MathF.Atan2(toEnemy.Y, toEnemy.X);
         Vector2 heading = new(MathF.Cos(angle), MathF.Sin(angle));
-        Vector2 turned = Vector2.Rotate(heading, MathHelper.PiOver2);  // a quarter turn
+        Vector2 turned = Vector2.Rotate(heading, MathHelper.PiOver2);   // by 90°
 
-        Vector2 between = Vector2.Lerp(_position, enemy, 0.25f);  // a quarter of the way
-        float facing = Vector2.Dot(heading, direction);    // 1 ahead, 0 aside, -1 behind
-        Vector2 bounced = Vector2.Reflect(_velocity, new Vector2(0, -1));  // off a floor
+        Vector2 between = Vector2.Lerp(_position, enemy, 0.25f);   // 25% of the way
+        float facing = Vector2.Dot(heading, direction); // 1 ahead, 0 aside, -1 behind
+        Vector2 bounced = Vector2.Reflect(_velocity, -Vector2.UnitY);  // off a floor
         // [/snippet:Vectors]
 
         // [snippet:MathHelper]
@@ -313,7 +317,7 @@ public class Sheet : Game
     {
         // [snippet:Collision]
         bool touching = player.Intersects(wall);
-        Rectangle overlap = Rectangle.Intersect(player, wall);   // how much they overlap
+        Rectangle overlap = Rectangle.Intersect(player, wall);  // the shared part
         bool clicked = player.Contains(mouse);
 
         // Circles touch when the centres are closer than the radii added up.
@@ -399,7 +403,8 @@ public class Sheet : Game
         foreach (EffectPass pass in effect.CurrentTechnique.Passes)
         {
             pass.Apply();
-            GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList, triangle, 0, 1);
+            GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleList,
+                triangle, 0, 1);
         }
 
         // A model from the content pipeline, with its own effects.

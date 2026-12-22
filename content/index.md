@@ -2,7 +2,7 @@
 title: MonoGame Field Guide
 template: home
 description: A complete, practical guide to making games with MonoGame and C#, from installing the tools to shipping a finished game.
-search: The MonoGame Field Guide is a free, unofficial online course for learning the MonoGame framework and C# game development, from installation to publishing. It has more than thirty chapters on sprites, input, audio, collision, cameras, shaders and 3D, plus two complete game projects. The home page shows a pixel-art platformer scene under a cornflower-blue sky and links to every chapter. It is similar to a programming textbook or documentation site.
+search: The MonoGame Field Guide is a free, unofficial online course for learning the MonoGame framework and C# game development, from installation to publishing. It has more than thirty chapters on sprites, input, audio, collision, cameras, tilemaps, physics, shaders and 3D, plus three complete game projects. The home page shows a pixel-art platformer scene under a cornflower-blue sky and links to every chapter. It is similar to a programming textbook or documentation site.
 ---
 <section class="hero">
 <div class="hero-copy">
@@ -30,19 +30,22 @@ search: The MonoGame Field Guide is a free, unofficial online course for learnin
 <li><strong>Set up</strong><span>Install .NET 10, an editor and the MonoGame templates, then run your first window.</span></li>
 <li><strong>Learn the core</strong><span>The game loop, the content pipeline, sprites, text, input, audio, math and collision.</span></li>
 <li><strong>Build Brick Breaker</strong><span>Your first complete game, assembled file by file from what you just learned.</span></li>
-<li><strong>Grow the toolbox</strong><span>Scenes, cameras, render targets, tilemaps, particles, UI, game feel, saving, shaders and 3D.</span></li>
-<li><strong>Ship Neon Swarm</strong><span>A polished arena shooter that ties everything together, then package it for players.</span></li>
+<li><strong>Grow the toolbox</strong><span>Screens, cameras, tilemaps, physics, particles, menus, game feel and saving, with the libraries most MonoGame projects use.</span></li>
+<li><strong>Build Little Blue Hood</strong><span>A platformer with three levels made in Tiled, slimes, moving platforms and a dark mine.</span></li>
+<li><strong>Go further</strong><span>Shaders, 3D, performance, debugging, and publishing for every platform.</span></li>
+<li><strong>Ship Neon Swarm</strong><span>A polished arena shooter that ties everything together, packaged for players.</span></li>
 </ol>
 </div>
 </section>
 
 <section class="band">
 <div class="band-inner">
-<h2>Two complete games</h2>
-<p class="band-lead">Both projects come with full source code you can download, and every line is explained in the guide.</p>
+<h2>Three complete games</h2>
+<p class="band-lead">All three come with their full source code and their assets, free to use in your own games, and the guide explains how they're built.</p>
 <div class="builds">
 <article class="build-card"><img src="img/brick-breaker.png" alt="Brick Breaker: a paddle, a ball and rows of coloured bricks" loading="lazy"><div><h3>Brick Breaker</h3><p>Paddle, ball, bricks, lives and levels. Covers sprites, input, collision response, sound and game states.</p><a href="project-brick-breaker.html">Build Brick Breaker</a></div></article>
-<article class="build-card"><img src="img/neon-swarm.png" alt="Neon Swarm: a glowing ship fighting waves of geometric enemies" loading="lazy"><div><h3>Neon Swarm</h3><p>A twin-stick arena shooter with scenes, a camera, particles, screen shake, pooling, gamepad support and saved high scores.</p><a href="neon-swarm-1.html">Build Neon Swarm</a></div></article>
+<article class="build-card"><img src="img/platformer.png" alt="Little Blue Hood: a pixel-art hero in a blue hood running through a green meadow with trees and mountains" loading="lazy"><div><h3>Little Blue Hood</h3><p>A pixel-art platformer. Covers levels from Tiled, one-way and moving platforms, enemies, checkpoints, light, and saved results.</p><a href="platformer-1.html">Build Little Blue Hood</a></div></article>
+<article class="build-card"><img src="img/neon-swarm.png" alt="Neon Swarm: a glowing ship fighting waves of geometric enemies" loading="lazy"><div><h3>Neon Swarm</h3><p>A twin-stick arena shooter with waves of enemies, hundreds of particles, menus, settings, gamepad support and saved high scores.</p><a href="neon-swarm-1.html">Build Neon Swarm</a></div></article>
 </div>
 </div>
 </section>

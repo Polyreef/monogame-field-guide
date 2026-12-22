@@ -10,9 +10,9 @@ public class LoopGame : Game
 {
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
-    private Texture2D _pixel;
 
     // [snippet:Fields]
+    private Texture2D _pixel;
     private Vector2 _position = new Vector2(100, 200);
     private const float Speed = 300f;          // pixels per second
     // [/snippet:Fields]
@@ -52,12 +52,17 @@ public class LoopGame : Game
         // [/snippet:Events]
     }
 
+    // [snippet:Load]
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
+
+        // A white picture of 1 x 1 pixel, made in code. Stretch it, give it a
+        // colour, and you have any rectangle you like.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
     }
+    // [/snippet:Load]
 
     // [snippet:Update]
     protected override void Update(GameTime gameTime)

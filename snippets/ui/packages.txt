@@ -1,0 +1,3 @@
+Gum.MonoGame
+KernSmith.MonoGameGum
+MonoGame.Extended

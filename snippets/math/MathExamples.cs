@@ -28,7 +28,9 @@ public class Mover
     }
 
     // [snippet:Direction]
-    /// <summary>Unit vector from one point towards another, or zero if they're the same point.</summary>
+    /// <summary>
+    /// Unit vector from one point towards another, or zero if they're the same point.
+    /// </summary>
     public static Vector2 DirectionTo(Vector2 from, Vector2 to)
     {
         Vector2 direction = to - from;
@@ -93,12 +95,15 @@ public class Mover
         // Point a sprite at the mouse. The sprite's artwork should face RIGHT (angle 0).
         Vector2 toMouse = mouse - Position;
         Rotation = MathF.Atan2(toMouse.Y, toMouse.X);
-        // spriteBatch.Draw(ship, Position, null, Color.White, Rotation, shipCenter, 1f, SpriteEffects.None, 0f);
+        // Then draw it with this rotation, and its centre as the origin.
         // [/snippet:Facing]
     }
 
     // [snippet:Turn]
-    /// <summary>Turns from one angle towards another by at most maxTurn radians, the short way round.</summary>
+    /// <summary>
+    /// Turns from one angle towards another, the short way round, by at most maxTurn
+    /// radians.
+    /// </summary>
     public static float TurnTowards(float current, float target, float maxTurn)
     {
         // -Pi to Pi: the shortest turn
@@ -110,7 +115,8 @@ public class Mover
     public void Steering(Vector2 target, float dt)
     {
         // [snippet:Steering]
-        // A homing missile: turn at most 3 radians per second towards the target, then fly forward.
+        // A homing missile: turn towards the target, at most 3 radians per second,
+        // then fly forward.
         float wanted = MathF.Atan2(target.Y - Position.Y, target.X - Position.X);
         Rotation = TurnTowards(Rotation, wanted, 3f * dt);
         Velocity = new Vector2(MathF.Cos(Rotation), MathF.Sin(Rotation)) * 250f;
@@ -200,24 +206,9 @@ public class Mover
     private void Alert() { }
 }
 
-public static class RandomExamples
+// [snippet:RandomHelpers]
+public static class RandomExtensions
 {
-    public static void Basics()
-    {
-        // [snippet:Random]
-        Random random = Random.Shared;                 // one shared generator, ready to use
-
-        int die = random.Next(1, 7);                   // 1 to 6: the maximum is EXCLUDED
-        int index = random.Next(items.Count);          // a valid index: 0 to Count - 1
-        float t = random.NextSingle();                 // 0 (included) to 1 (excluded)
-        float speed = 100f + random.NextSingle() * 50f;   // 100 to 150
-        bool coinFlip = random.Next(2) == 0;
-        // [/snippet:Random]
-    }
-
-    private static readonly List<string> items = new() { "sword", "shield", "potion" };
-
-    // [snippet:RandomHelpers]
     public static float Range(this Random random, float min, float max) =>
         min + random.NextSingle() * (max - min);
 
@@ -246,7 +237,25 @@ public static class RandomExamples
         }
         return weights.Count - 1;
     }
-    // [/snippet:RandomHelpers]
+}
+// [/snippet:RandomHelpers]
+
+public static class RandomExamples
+{
+    public static void Basics()
+    {
+        // [snippet:Random]
+        Random random = Random.Shared;                 // one shared generator, ready to use
+
+        int die = random.Next(1, 7);                   // 1 to 6: the maximum is EXCLUDED
+        int index = random.Next(items.Count);          // a valid index: 0 to Count - 1
+        float t = random.NextSingle();                 // 0 (included) to 1 (excluded)
+        float speed = 100f + random.NextSingle() * 50f;   // 100 to 150
+        bool coinFlip = random.Next(2) == 0;
+        // [/snippet:Random]
+    }
+
+    private static readonly List<string> items = new() { "sword", "shield", "potion" };
 
     public static void Use()
     {
@@ -268,7 +277,8 @@ public static class RandomExamples
     {
         // [snippet:Seeds]
         // The same seed always gives the same sequence: perfect for generated levels,
-        // daily challenges and replays. (Within one .NET version: don't save the numbers' meaning across upgrades.)
+        // daily challenges and replays. It's only certain within one .NET version, so
+        // don't build save files on it.
         var levelRandom = new Random(levelNumber);
         int width = levelRandom.Next(20, 40);
 
@@ -339,7 +349,7 @@ public static class Helpers
 
         Vector2 result = Vector2.Transform(new Vector2(1, 0), transform);   // (10, 2)
 
-        // The inverse undoes it: the key to converting screen positions back to world positions.
+        // The inverse undoes it. That's how a screen position becomes a world position.
         Vector2 back = Vector2.Transform(result, Matrix.Invert(transform)); // (1, 0)
         // [/snippet:Matrix]
     }

@@ -15,9 +15,11 @@ public class FrameStats
     private readonly StringBuilder _text = new();
     private long _allocatedBefore = -1;
 
+    private double _thisUpdateMs;       // the updates since the last Draw
+
     // Totals for the current second.
     private int _frames;
-    private double _updateMs, _frameMs, _worstFrameMs, _elapsed;
+    private double _updateMs, _drawMs, _worstFrameMs, _elapsed;
     private long _allocated;
     private GraphicsMetrics _graphics;
 
@@ -38,15 +40,19 @@ public class FrameStats
     // Call at the end of Game.Update, before Draw starts.
     public void EndUpdate()
     {
-        _updateMs += _clock.Elapsed.TotalMilliseconds;
+        // A sum, because a slow game runs several updates before the next Draw.
+        _thisUpdateMs += _clock.Elapsed.TotalMilliseconds;
+        _clock.Restart();
     }
 
     // Call in Game.Draw after drawing the game, before drawing this overlay.
     public void EndDraw(GraphicsDevice device, GameTime gameTime)
     {
-        double frameMs = _clock.Elapsed.TotalMilliseconds;   // Update and Draw
-        _frameMs += frameMs;
-        _worstFrameMs = Math.Max(_worstFrameMs, frameMs);
+        double drawMs = _clock.Elapsed.TotalMilliseconds;
+        _updateMs += _thisUpdateMs;
+        _drawMs += drawMs;
+        _worstFrameMs = Math.Max(_worstFrameMs, _thisUpdateMs + drawMs);
+        _thisUpdateMs = 0;
         _graphics = device.Metrics;     // draw calls and more, for this frame so far
         _frames++;
 
@@ -62,7 +68,7 @@ public class FrameStats
         _text.Clear();
         _text.Append($"{_frames / _elapsed:0} fps\n");
         _text.Append($"update {_updateMs / _frames:0.00} ms, ");
-        _text.Append($"draw {(_frameMs - _updateMs) / _frames:0.00} ms\n");
+        _text.Append($"draw {_drawMs / _frames:0.00} ms\n");
         _text.Append($"worst frame {_worstFrameMs:0.00} ms\n");
         _text.Append($"draw calls {_graphics.DrawCount}, ");
         _text.Append($"sprites {_graphics.SpriteCount}\n");
@@ -73,7 +79,7 @@ public class FrameStats
         _text.Append($" / {GC.CollectionCount(2)}");
 
         _frames = 0;
-        _updateMs = _frameMs = _worstFrameMs = _elapsed = 0;
+        _updateMs = _drawMs = _worstFrameMs = _elapsed = 0;
         _allocated = 0;
     }
 

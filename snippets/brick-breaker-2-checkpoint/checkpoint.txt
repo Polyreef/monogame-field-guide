@@ -1,0 +1,10 @@
+# Brick Breaker as it stands after step 2: an empty playfield.
+copy projects/BrickBreaker/Source
+delete Ball.cs
+delete Bricks.cs
+delete Controls.cs
+delete HighScore.cs
+delete Paddle.cs
+delete Sparks.cs
+keep BrickBreakerGame.cs Usings Class Setup DrawWalls
+append BrickBreakerGame.cs Step2.cs Temporary

@@ -1,13 +1,13 @@
 ---
 title: Drawing text
 nav: Text
-description: SpriteFonts from .spritefont files or straight from a .ttf, DrawString and MeasureString, centring and aligning, shadows and outlines, word wrap, typewriter text, number formatting pitfalls and characters outside English.
+description: Drawing text in MonoGame. SpriteFonts from .spritefont files or straight from a .ttf, measuring and aligning, and FontStashSharp for any size, outlines, glows, word wrap and coloured words. Plus typewriter text, number formatting pitfalls and characters outside English.
 level: beginner
 ---
 
 MonoGame draws text with a **SpriteFont**: a texture holding a picture of every character (a **glyph**), plus the data to place them side by side. The content pipeline makes it from a normal font file at build time, so drawing text is just drawing many small sprites, and it's fast.
 
-The catch is that a SpriteFont is built at **one size**, for a **fixed set of characters**, chosen in advance. This chapter shows how to choose them well.
+The catch is that a SpriteFont is built at **one size**, for a **fixed set of characters**, chosen in advance. That's fine for a small game with a score and a title. When you want more, such as many sizes, outlines, wrapped or coloured text, use [FontStashSharp](#beyond-spritefont), the library that most MonoGame games use for it. This chapter covers both.
 
 ## Getting a font
 
@@ -85,44 +85,87 @@ With the size you can align text any way you like. Right-aligned, for a score in
 ```csharp file="snippets/text/TextGame.cs" region="Right"
 ```
 
-Centred, for titles and buttons, with the origin at half the measured size:
+Centred, for titles and buttons, with the origin at half the measured size. This is an [extension method](csharp-primer.html#extension-methods), so it goes into a static class:
 
 ```csharp file="snippets/text/TextGame.cs" region="Centered" title="TextHelpers.cs"
 ```
 
 The rounding matters: text drawn at fractional pixel positions is resampled and looks soft, especially pixel fonts. Snap text positions to whole pixels.
 
-<figure class="fig"><img src="img/text-effects.png" alt="Three text effects on a blue panel: plain text, text with a drop shadow, and yellow text with a dark outline. In the middle, the word Centred inside the rectangle returned by MeasureString, with a red dot at its centre. On the right, a sentence wrapped onto six lines inside a white box." width="1100" height="330" loading="lazy"><figcaption>The helpers from this chapter, rendered by MonoGame.</figcaption></figure>
+A SpriteFont has no effects built in. For a **shadow**, draw the text twice, first a darker copy that's a little lower and further to the right:
 
-## Shadows and outlines
-
-A SpriteFont has no styling built in, but drawing the text more than once fakes it convincingly. A **shadow** is a darker copy drawn first, offset down and to the right. An **outline** is the text drawn in eight directions around the position, then once on top:
-
-```csharp file="snippets/text/TextGame.cs" region="Effects"
+```csharp file="snippets/text/TextGame.cs" region="Shadow" title="TextHelpers.cs"
 ```
 
-Shadows and outlines keep text readable on busy backgrounds. An outline costs nine draws per string, which is nothing for a title or a HUD, but you wouldn't do it for a thousand floating damage numbers. For heavier effects, such as soft glows or many sizes from one font, see [other options](#beyond-spritefont) below.
+## FontStashSharp: any size from one file {#beyond-spritefont}
 
-## Word wrap
+[FontStashSharp](https://github.com/FontStashSharp/FontStashSharp) works the other way round. It loads the `.ttf` file while the game runs, and creates each character at the size you ask for, the first time you draw it. One font file is enough for every size, and there's nothing to choose in advance.
 
-`DrawString` never wraps lines by itself. To fit text in a box, insert line breaks where words would overflow:
+Add the package `FontStashSharp.MonoGame` ([how to add a library](first-project.html#adding-a-library)). The game needs the font file itself, so tell the Content Builder to copy it. Put this rule after your other font rules, because the last rule for a file wins:
 
-```csharp file="snippets/text/TextGame.cs" region="Wrap"
+```csharp file="snippets/text-builder/Builder.cs" region="CopyRule" title="Builder.cs"
 ```
 
-Wrap the text once, when it changes, and store the result. Measuring every word each frame is wasted work.
-
-## Typewriter text
-
-Revealing dialogue one letter at a time is just drawing a growing part of the string:
-
-```csharp file="snippets/text/TextGame.cs" region="TypeFields"
+```csharp file="snippets/text/FontStashGame.cs" region="Usings" title="Game1.cs"
 ```
 
-```csharp file="snippets/text/TextGame.cs" region="Typewriter"
+```csharp file="snippets/text/FontStashGame.cs" region="Load" title=""
 ```
 
-Wrap the **whole** text first, then reveal it. If you wrapped the partial text, a long word would start at the end of one line and jump to the next when it no longer fits.
+Then ask for a size wherever you draw. `GetFont` returns the same object every time, so you can call it in every frame:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Sizes" title=""
+```
+
+`MeasureString` works as before, and the optional parameters of `DrawString` keep the code short. This text is centred on a point:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Centered" title=""
+```
+
+> [!NOTE]
+> The size is the height of a line in pixels, while a SpriteFont's size is in points. So the same number gives you smaller text. The 36-point `Title` SpriteFont has 61 pixels from line to line, and `GetFont(61)` matches it.
+
+Creating characters takes a moment, once for each size. In my test, 38 characters at size 40 took 6 to 11 milliseconds the first time, and 0.2 the next. If you notice a hitch when a big title appears, draw it once, invisibly, while the level loads.
+
+### Outlines and glows {#shadows-and-outlines}
+
+An outline keeps text readable on any background. FontStashSharp can draw one with every character:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Outline" title=""
+```
+
+The outline is always black, and it makes the text a little bigger: everything moves right and down by the `effectAmount`. The blur effect does the same, so this glow moves the blurred copy back:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Glow" title=""
+```
+
+<figure class="fig"><img src="img/text-effects.png" alt="Text effects on a blue panel: white text with a drop shadow, a golden plus 100 with a black outline, and the word MAGIC with a violet glow. In the middle, the word PAUSED inside the rectangle returned by MeasureString, with a red dot at its centre. On the right, a sentence wrapped onto two lines inside a white box, with golden and green words and a small picture of a crate." width="1100" height="330" loading="lazy"><figcaption>This chapter's effects, rendered by MonoGame.</figcaption></figure>
+
+### Word wrap and coloured words {#word-wrap}
+
+`DrawString` never wraps lines by itself. `RichTextLayout` does, and it also understands commands inside the text, which start with a slash. This one uses `/c[…]` for a colour, `/cd` to go back to the default colour, and `/i[…]` for a picture. A picture starts at the top of its line, so `/v[5]` moves it down by 5 pixels, and `/v[0]` moves the rest of the text back up. Your code decides which picture belongs to a name:
+
+```csharp file="snippets/text/FontStashGame.cs" region="RichText" title=""
+```
+
+```csharp file="snippets/text/FontStashGame.cs" region="DrawRichText" title=""
+```
+
+The picture is drawn at its own size, here 16 × 16 pixels. (`TextureFragment` also has a `Scale`. With a `SpriteBatch` it makes room for a bigger picture, but the picture itself stays small, at least in version 1.6.2.)
+
+Create the layout once, when the text changes, and draw it as often as you like. Its `Size` tells you how big the box behind it must be. There are [more commands](https://fontstashsharp.github.io/FontStashSharp/docs/rich-text.html), for example for another font or an underline.
+
+> [!WARNING]
+> A slash in normal text can turn into a command by accident. `yes/no` becomes "yes", a new line and "o", because `/n` starts a new line. Write `//` for a real slash, and set `SupportsCommands = false` for text that players have typed.
+
+### Typewriter text
+
+Dialogue that appears one letter at a time is just a growing part of the string. A `StringSegment` is such a part. Unlike `Substring`, it doesn't create a new string in every frame:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Typewriter" title=""
+```
+
+This text has its line breaks in it already. If a program breaks the lines, it must do so for the **whole** text before revealing it. Otherwise, a long word starts at the end of one line and jumps to the next as soon as it no longer fits.
 
 ## Numbers and the player's language
 
@@ -155,14 +198,19 @@ System.ArgumentException: Text contains characters that cannot be resolved by th
 
 This happens with characters you might not think of: a **tab** (`\t`) isn't in any font either, and is drawn as the default character. Player names, chat and text from files can contain anything, including emoji. Filter text you didn't write yourself:
 
-```csharp file="snippets/text/TextGame.cs" region="Sanitize"
+```csharp file="snippets/text/TextGame.cs" region="Sanitize" title="TextHelpers.cs"
 ```
 
 `font.Characters` lists every character the font contains, if you need to check.
 
+FontStashSharp never throws. It uses every character that's in the font file, and draws a space for the others. You can also give it a second font to look in, for example one for Japanese:
+
+```csharp file="snippets/text/FontStashGame.cs" region="Fallback" title=""
+```
+
 ### Other languages
 
-Add the Unicode ranges your languages need to `CharacterRegions`:
+For a SpriteFont, add the Unicode ranges your languages need to `CharacterRegions`:
 
 | Languages | Ranges (decimal) |
 |---|---|
@@ -174,11 +222,11 @@ Add the Unicode ranges your languages need to `CharacterRegions`:
 
 The font file must actually contain those characters; check on its Google Fonts page or in a font viewer. Space Grotesk covers the Latin alphabets of most European languages, but not Greek or Cyrillic.
 
-Every character is stored in the font texture, so the number of characters and the size multiply. Measured: the 16-point `Hud` font with 319 characters builds a 256 × 288 texture, and the 36-point `Title` font a 1024 × 316 one. The 72-point `Logo` font holds only the 95 Basic Latin characters, and still needs 1024 × 324. A Chinese font needs several thousand characters, which at a large size outgrows any texture. For those languages, include only the characters your game's text actually uses (a tool can collect them from your text files), or render glyphs at runtime with a library such as FontStashSharp.
+Every character is stored in the font texture, so the number of characters and the size multiply. Measured: the 16-point `Hud` font with 319 characters builds a 256 × 288 texture, and the 36-point `Title` font a 1024 × 316 one. The 72-point `Logo` font holds only the 95 Basic Latin characters, and still needs 1024 × 324. A Chinese font needs several thousand characters, which at a large size outgrows any texture. For those languages, use FontStashSharp, which only creates the characters it draws.
 
 ## Crisp text
 
-- **Build the size you draw.** Scaling a SpriteFont up makes it blurry (or blocky, with point sampling); scaling down loses detail. Build a separate font for each size you need: they're small.
+- **Draw at the size you've got.** Scaling a SpriteFont up makes it blurry (or blocky, with point sampling), and scaling down loses detail. Build a separate SpriteFont for each size, or ask FontStashSharp for the size you need. If a [camera](camera.html) or a [virtual screen](render-targets.html#resolution-independence) enlarges the picture, the text in it is enlarged too, so draw the text of your UI afterwards.
 - **Snap positions to whole pixels**, as `DrawCentered` does.
 - **Pixel fonts**: draw with `SamplerState.PointClamp`, and use the size the font was designed for, or a whole multiple of it.
 - **Texture format**: the font processor compresses glyph textures by default. Testing showed DXT3 on desktop, which keeps glyph edges fine for most fonts. If you see artifacts, set `TextureFormat = TextureProcessorOutputFormat.Color` on the processor, as in the [.ttf example](#option-2-straight-from-a-ttf).
@@ -206,16 +254,25 @@ These change the font object, which is shared by everything that loaded it, so s
 
 Don't contort simple code to avoid every string; a handful per frame is harmless. This matters for text that changes every frame, such as a timer or a debug readout.
 
-## Beyond SpriteFont
+## Which one should you use?
 
-- **[FontStashSharp](https://github.com/rds1983/FontStashSharp)** loads `.ttf` files at runtime and renders any size on demand, with effects such as blur and stroke. It's the usual choice for games with resizable UI, many font sizes or large character sets.
-- **Bitmap fonts** drawn by hand can be built with the pipeline's *Font Texture* processor (`FontTextureProcessor`), from an image where each character is separated by magenta pixels, as in XNA.
-- **MSDF fonts** (multi-channel signed distance fields) stay sharp at any scale with a special shader; libraries exist, but they're an advanced topic.
+| | SpriteFont | FontStashSharp |
+|---|---|---|
+| Sizes | One per file | Any |
+| Characters | Chosen in advance; others crash or become `?` | Everything in the font file; others are blank |
+| Outline, blur, word wrap, colours | Do it yourself | Built in |
+| 100 texts of 45 characters | 0.07 ms | 0.30 ms |
+| The `.ttf` file is in your game | No | Yes, so check that its licence allows it |
+
+Both are fast enough for any game. Menus and HUDs don't need either of them directly: [Gum](ui.html) brings its own text, and creates fonts at any size in the same way.
+
+Two more formats exist for special cases. Fonts that you've drawn yourself can be built with the pipeline's *Font Texture* processor (`FontTextureProcessor`), from an image where magenta pixels separate the characters, as in XNA. And MonoGame.Extended can load **BMFont** files (`.fnt`), which tools like Hiero and AngelCode's BMFont create with effects already in the picture.
 
 ## Exercises
 
-1. Draw your name centred on the screen with `DrawCentered`, in the `Title` font, with an outline.
+1. Draw your name centred on the screen with `DrawCentered`, in the `Title` font, with a shadow.
 2. Show a timer in the top-right corner in the format `m:ss.ff`, right-aligned so it doesn't jiggle as the digits change. (Hint: digits have different widths in most fonts. Measure `"0:00.00"` once and align to that.)
-3. Make a dialogue box: a dark rectangle at the bottom of the screen, with wrapped typewriter text. Pressing Space should first reveal the whole line, then move to the next one.
+3. Make a dialogue box: a dark rectangle at the bottom of the screen, with typewriter text. Pressing Space should first reveal the whole text, then move to the next one.
 4. Change your computer's region to French or German and run a game that shows `score.ToString("N0")`. Then fix it with `CultureInfo.InvariantCulture`.
 5. Build a 24-point font straight from the `.ttf` with a Content Builder rule, and compare it with the 16-point `Hud` font scaled by 1.5.
+6. Let "+100" appear where a coin was collected: with an outline, rising slowly and fading out. Then make it pop up with a [tween](animation.html#tweening-from-a-to-b-over-time).

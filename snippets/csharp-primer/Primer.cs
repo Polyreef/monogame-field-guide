@@ -333,6 +333,19 @@ public static class Settings
 // Use it anywhere: Settings.MusicVolume, Settings.TileSize
 // [/snippet:Static]
 
+// [snippet:Extension]
+public static class RectangleExtensions
+{
+    /// <summary>The rectangle with a border of some pixels added around it.</summary>
+    public static Rectangle Grown(this Rectangle rectangle, int pixels)
+    {
+        rectangle.Inflate(pixels, pixels);   // changes our copy: Rectangle is a struct
+        return rectangle;
+    }
+}
+// Use it as if Rectangle had this method: Rectangle reach = hitbox.Grown(8);
+// [/snippet:Extension]
+
 public class Bomb
 {
     // [snippet:Events]

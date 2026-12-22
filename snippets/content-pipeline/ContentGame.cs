@@ -1,5 +1,4 @@
 // Runtime content loading for the content pipeline chapter.
-using System;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Xna.Framework;
@@ -67,7 +66,7 @@ public class ContentGame : Game
     // [snippet:FromStream]
     private Texture2D LoadModImage(string path)
     {
-        // Loading a PNG directly, without the pipeline (user-made levels, mods, screenshots).
+        // Load a PNG directly, without the pipeline: for user-made levels or mods.
         // Premultiply it so it blends like pipeline-built textures.
         using FileStream stream = File.OpenRead(path);
         return Texture2D.FromStream(GraphicsDevice, stream,

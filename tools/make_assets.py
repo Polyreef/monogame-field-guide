@@ -141,6 +141,12 @@ def hero(legs: str, bob: int = 0) -> list:
     return img
 
 
+def hero_frames() -> list[list]:
+    """All of the hero's animations in one row: idle (0-1), run (2-5) and jump (6)."""
+    run = [hero("stride"), hero("pass", 1)] * 2
+    return [hero("stand"), hero("stand", 1), *run, hero("jump")]
+
+
 COIN_FULL = """
 ..KKKK..
 .KYYYYK.
@@ -650,6 +656,7 @@ def build_pack(ffmpeg: str | None) -> None:
     write_png(sprites / "hero.png", hero("stand"))
     write_png(sprites / "hero-run.png", sheet([hero("stride"), hero("pass", 1), hero("stride"), hero("pass", 1)], 16, 16))
     write_png(sprites / "hero-jump.png", hero("jump"))
+    write_png(sprites / "hero-sheet.png", sheet(hero_frames(), 16, 16))
     write_png(sprites / "coin.png", sheet([coin_frame(w) for w in (8, 6, 4, 2, 4, 6)], 8, 8))
     write_png(sprites / "slime.png", sheet([slime_frame(14, 10), slime_frame(15, 9), slime_frame(16, 8), slime_frame(13, 11)], 16, 12))
     write_png(sprites / "heart.png", grid(HEART))
@@ -676,9 +683,11 @@ def build_pack(ffmpeg: str | None) -> None:
     write_png(neon / "bullet.png", render(16, 6, lambda x, y: seg_dist(x, y, 3, 3, 13, 3) <= 2.2))
     write_png(neon / "glow.png", radial(64, 64, 2.2))
     write_png(neon / "particle.png", radial(8, 8, 1.2))
-    # Sounds
+    # Sounds: stereo, with the same samples on both sides. The native back ends of MonoGame 3.8.6
+    # (DesktopVK, WindowsDX12) invert the right channel of mono sounds, which silences them on a
+    # single speaker. Stereo sounds are right, and equally loud, on every platform.
     for name, samples in sounds().items():
-        write_wav(PACK / "Sounds" / f"{name}.wav", samples)
+        write_wav(PACK / "Sounds" / f"{name}.wav", samples, channels=2)
     # Music: 44.1 kHz stereo (MonoGame's SongProcessor fails to re-encode 22 kHz mono Ogg files),
     # written as WAV and converted to OGG when ffmpeg is available
     global RATE

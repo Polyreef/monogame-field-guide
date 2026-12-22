@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,7 +14,7 @@ public struct Light
 }
 
 /// <summary>Darkens the scene everywhere except where lights shine.</summary>
-public class LightMap
+public class LightMap : IDisposable
 {
     // Adds colours together: overlapping lights get brighter.
     private static readonly BlendState AddLight = new BlendState
@@ -53,8 +54,7 @@ public class LightMap
         {
             float scale = light.Radius * 2f / _glow.Width;
             spriteBatch.Draw(_glow, light.Position, null, light.Color, 0f, origin,
-                scale,
-                SpriteEffects.None, 0f);
+                scale, SpriteEffects.None, 0f);
         }
         spriteBatch.End();
         device.SetRenderTarget(null);
@@ -69,6 +69,8 @@ public class LightMap
         spriteBatch.Draw(_target, destination, Color.White);
         spriteBatch.End();
     }
+
+    public void Dispose() => _target.Dispose();
 }
 // [/snippet:Lighting]
 
@@ -91,7 +93,7 @@ public class LightingUsage
             Color = Color.Orange });
         _lights.Render(GraphicsDevice, _spriteBatch, _camera);
 
-        // 2. The scene, fully lit, straight into the window.
+        // 2. The world, fully lit, straight into the window.
         GraphicsDevice.Clear(Color.Black);
         DrawWorld();
 
