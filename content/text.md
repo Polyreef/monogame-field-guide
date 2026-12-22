@@ -1,0 +1,221 @@
+---
+title: Drawing text
+nav: Text
+description: SpriteFonts from .spritefont files or straight from a .ttf, DrawString and MeasureString, centring and aligning, shadows and outlines, word wrap, typewriter text, number formatting pitfalls and characters outside English.
+level: beginner
+---
+
+MonoGame draws text with a **SpriteFont**: a texture holding a picture of every character (a **glyph**), plus the data to place them side by side. The content pipeline makes it from a normal font file at build time, so drawing text is just drawing many small sprites, and it's fast.
+
+The catch is that a SpriteFont is built at **one size**, for a **fixed set of characters**, chosen in advance. This chapter shows how to choose them well.
+
+## Getting a font
+
+You need a `.ttf` or `.otf` font file you're allowed to ship with your game. Good free sources:
+
+- **[Google Fonts](https://fonts.google.com/)**: hundreds of families, nearly all under the SIL Open Font License (OFL), which allows bundling in games. Ship the font's licence text with your game.
+- **Pixel fonts** look great in pixel-art games: search for "pixel font" on Google Fonts or itch.io, and check each licence.
+
+The guide's asset pack uses **Pixelify Sans** (OFL) and includes two ready-made descriptions, `Hud.spritefont` and `Title.spritefont`.
+
+> [!CAUTION]
+> Fonts are software with licences. The fonts installed on your computer (Arial, Segoe UI, Helvetica...) usually **don't** allow you to redistribute them inside a game. Use fonts whose licence says you can.
+
+## Option 1: a .spritefont description
+
+The classic way is a small XML file next to the font file, describing what to build:
+
+```xml title="Content/Assets/Fonts/Hud.spritefont" file="projects/StarterAssets/Fonts/Hud.spritefont"
+```
+
+| Element | Meaning |
+|---|---|
+| `FontName` | A font file in the same folder (name without extension, or with it), or the name of a font installed on the build machine. Prefer the file: it builds the same on every computer. |
+| `Size` | Size in points, rendered at 96 DPI, so one point is 1⅓ pixels. The 16-point `Hud` font measures 26 pixels from one line to the next. |
+| `Spacing` | Extra pixels added between characters. |
+| `UseKerning` | Use the font's kerning pairs (for example, pulling "A" and "V" closer). Usually `true`. |
+| `Style` | `Regular`, `Bold`, `Italic` or `Bold, Italic`. It selects the style of an *installed* font. With a font file it does nothing (tested: a `Bold` build of the same file came out identical), so point `FontName` at the bold file instead. |
+| `DefaultCharacter` | Drawn in place of any character the font doesn't have. Without it, such characters **crash** the game (see [below](#characters-the-font-doesnt-have)). |
+| `CharacterRegions` | The ranges of Unicode characters to include. Every character costs texture space. |
+
+Add Content Builder rules for the fonts. With the common `Include<WildcardRule>("*")` rule, exclude the `.ttf` file, or it will **also** be built as a font of its own (12 points, English characters only), because the Content Builder knows how to import `.ttf` files directly:
+
+```csharp file="snippets/text-builder/Builder.cs" region="SpriteFontRules"
+```
+
+The `.spritefont` still finds the `.ttf` next to it; excluding it only stops it from becoming a separate asset.
+
+## Option 2: straight from a .ttf
+
+With the Content Builder you can skip the XML and set the same options in code. The `.ttf` importer takes `Size`, `Spacing`, `UseKerning`, `Style`, `DefaultCharacter` and `CharacterRegions` (which starts with Basic Latin, 32 to 126):
+
+```csharp file="snippets/text-builder/Builder.cs" region="TtfRule"
+```
+
+That builds `Fonts/Dialog` from the same `.ttf`. To build one font file at several sizes, give each rule its own output name. One quirk found while testing: two rules for the **same input path** don't both build; the later one replaces the earlier. Use a wildcard rule or a copy of the file if you need several fonts from one `.ttf`.
+
+## Drawing text
+
+Load a SpriteFont like any other asset:
+
+```csharp file="snippets/text/TextGame.cs" region="Fields"
+```
+
+```csharp file="snippets/text/TextGame.cs" region="Load"
+```
+
+Draw it with `DrawString`, inside a `SpriteBatch.Begin`/`End` pair, like sprites:
+
+```csharp file="snippets/text/TextGame.cs" region="Basic"
+```
+
+The position is the **top-left** of the text. `DrawString` also has the same extra parameters as `Draw`: rotation, origin, scale, effects and layer depth.
+
+```csharp file="snippets/text/TextGame.cs" region="Full"
+```
+
+Text can contain `\n` for line breaks. `\r` is ignored, so Windows line endings in text files are fine.
+
+## Measuring and aligning
+
+`MeasureString` returns the size of a piece of text in pixels, as a `Vector2`. Measured from the 16-point `Hud` font: `"Hello"` is 49 × 26, and `"Hello\nWorld"` is 60 × 52 (two lines, as wide as the widest line). The height of one line is the font's `LineSpacing` (26 here), including the gap to the next line.
+
+With the size you can align text any way you like. Right-aligned, for a score in the corner:
+
+```csharp file="snippets/text/TextGame.cs" region="Right"
+```
+
+Centred, for titles and buttons, with the origin at half the measured size:
+
+```csharp file="snippets/text/TextGame.cs" region="Centered" title="TextHelpers.cs"
+```
+
+The rounding matters: text drawn at fractional pixel positions is resampled and looks soft, especially pixel fonts. Snap text positions to whole pixels.
+
+<figure class="fig"><img src="img/text-effects.png" alt="Three text effects on a blue panel: plain text, text with a drop shadow, and yellow text with a dark outline. In the middle, the word Centred inside the rectangle returned by MeasureString, with a red dot at its centre. On the right, a sentence wrapped onto six lines inside a white box." width="1100" height="330" loading="lazy"><figcaption>The helpers from this chapter, rendered by MonoGame.</figcaption></figure>
+
+## Shadows and outlines
+
+A SpriteFont has no styling built in, but drawing the text more than once fakes it convincingly. A **shadow** is a darker copy drawn first, offset down and to the right. An **outline** is the text drawn in eight directions around the position, then once on top:
+
+```csharp file="snippets/text/TextGame.cs" region="Effects"
+```
+
+Shadows and outlines keep text readable on busy backgrounds. An outline costs nine draws per string, which is nothing for a title or a HUD, but you wouldn't do it for a thousand floating damage numbers. For heavier effects, such as soft glows or many sizes from one font, see [other options](#beyond-spritefont) below.
+
+## Word wrap
+
+`DrawString` never wraps lines by itself. To fit text in a box, insert line breaks where words would overflow:
+
+```csharp file="snippets/text/TextGame.cs" region="Wrap"
+```
+
+Wrap the text once, when it changes, and store the result. Measuring every word each frame is wasted work.
+
+## Typewriter text
+
+Revealing dialogue one letter at a time is just drawing a growing part of the string:
+
+```csharp file="snippets/text/TextGame.cs" region="TypeFields"
+```
+
+```csharp file="snippets/text/TextGame.cs" region="Typewriter"
+```
+
+Wrap the **whole** text first, then reveal it. If you wrapped the partial text, a long word would start at the end of one line and jump to the next when it no longer fits.
+
+## Numbers and the player's language
+
+Converting numbers to text uses the computer's **culture** (language and region settings) by default. That affects your game in two ways: decimal points become commas in many countries, and some cultures group thousands with special space characters that your font probably doesn't include. Tested with .NET 10:
+
+| Culture | `1234567` formatted with `"N0"` | `83.5f` formatted with `"0.0"` |
+|---|---|---|
+| English (en-US) and invariant | `1,234,567` | `83.5` |
+| German (de-DE) | `1.234.567` | `83,5` |
+| Hungarian (hu-HU), Russian (ru-RU) | `1 234 567` with U+00A0 no-break spaces | `83,5` |
+| French (fr-FR) | `1 234 567` with **U+202F** narrow no-break spaces | `83,5` |
+
+U+202F isn't in the usual character regions, so a French player would see `1?234?567`, or the game would crash if the font has no `DefaultCharacter`. For a HUD, pass `CultureInfo.InvariantCulture` when formatting:
+
+```csharp file="snippets/text/TextGame.cs" region="Formats"
+```
+
+Or make the whole game culture-neutral at startup, which also protects you when **parsing** numbers. Tested: `float.Parse("2.5")` on a computer set to German returns **25**, because `.` is the German thousands separator. (`System.Text.Json` always parses JSON numbers the same way, whatever the culture.)
+
+```csharp file="snippets/text/TextGame.cs" region="Invariant"
+```
+
+## Characters the font doesn't have
+
+A SpriteFont knows only the characters in its regions. When asked to draw or measure anything else, it draws the `DefaultCharacter` instead. If it has none, it throws:
+
+```text
+System.ArgumentException: Text contains characters that cannot be resolved by this SpriteFont. (Parameter 'text')
+```
+
+This happens with characters you might not think of: a **tab** (`\t`) isn't in any font either, and is drawn as the default character. Player names, chat and text from files can contain anything, including emoji. Filter text you didn't write yourself:
+
+```csharp file="snippets/text/TextGame.cs" region="Sanitize"
+```
+
+`font.Characters` lists every character the font contains, if you need to check.
+
+### Other languages
+
+Add the Unicode ranges your languages need to `CharacterRegions`:
+
+| Languages | Ranges (decimal) |
+|---|---|
+| English | 32–126 |
+| Western and Central European (French, German, Spanish, Hungarian, Polish, Czech...) | add 160–383 |
+| Greek | add 880–1023 |
+| Cyrillic (Russian, Ukrainian...) | add 1024–1279 |
+| Japanese, Chinese, Korean | thousands of characters: see below |
+
+The font file must actually contain those characters; check on its Google Fonts page or in a font viewer. Pixelify Sans covers the Latin alphabets of most European languages, but not complete Greek or Cyrillic.
+
+Every character is stored in the font texture, so the number of characters and the size multiply. Measured: the 16-point `Hud` font with 319 characters builds a 256 × 276 texture, and the 36-point `Title` font a 512 × 548 one. A Chinese font needs several thousand characters, which at a large size outgrows any texture. For those languages, include only the characters your game's text actually uses (a tool can collect them from your text files), or render glyphs at runtime with a library such as FontStashSharp.
+
+## Crisp text
+
+- **Build the size you draw.** Scaling a SpriteFont up makes it blurry (or blocky, with point sampling); scaling down loses detail. Build a separate font for each size you need: they're small.
+- **Snap positions to whole pixels**, as `DrawCentered` does.
+- **Pixel fonts**: draw with `SamplerState.PointClamp`, and use the size the font was designed for, or a whole multiple of it.
+- **Texture format**: the font processor compresses glyph textures by default. Testing showed DXT3 on desktop, which keeps glyph edges fine for most fonts. If you see artifacts, set `TextureFormat = TextureProcessorOutputFormat.Color` on the processor, as in the [.ttf example](#option-2-straight-from-a-ttf).
+
+<figure class="fig"><img src="img/text-fonts.png" alt="The Pixelify Sans font in several sizes: a 16 point pangram, accented European text, HUD-style numbers, a 36 point title, GAME OVER in red, and the 16 point font scaled up twice, which looks blocky." width="900" height="420" loading="lazy"><figcaption>The asset pack's fonts. The last line is the 16-point font scaled by 2 with point sampling: usable for a retro look, but not the same as a 32-point font.</figcaption></figure>
+
+## Fine-tuning
+
+The line spacing and character spacing can be changed at runtime:
+
+```csharp file="snippets/text/TextGame.cs" region="Spacing"
+```
+
+These change the font object, which is shared by everything that loaded it, so set them once after loading.
+
+## Garbage-free text
+
+`$"Score: {_score}"` creates a new string each time it runs. Doing that every frame creates work for the garbage collector, which can cause small stutters in long sessions (see [Performance](performance.html)). `DrawString` also accepts a `StringBuilder`, so you can reuse one buffer and only rebuild the text when the value changes:
+
+```csharp file="snippets/text/TextGame.cs" region="CachedFields"
+```
+
+```csharp file="snippets/text/TextGame.cs" region="Cached"
+```
+
+Don't contort simple code to avoid every string; a handful per frame is harmless. This matters for text that changes every frame, such as a timer or a debug readout.
+
+## Beyond SpriteFont
+
+- **[FontStashSharp](https://github.com/rds1983/FontStashSharp)** loads `.ttf` files at runtime and renders any size on demand, with effects such as blur and stroke. It's the usual choice for games with resizable UI, many font sizes or large character sets.
+- **Bitmap fonts** drawn by hand can be built with the pipeline's *Font Texture* processor (`FontTextureProcessor`), from an image where each character is separated by magenta pixels, as in XNA.
+- **MSDF fonts** (multi-channel signed distance fields) stay sharp at any scale with a special shader; libraries exist, but they're an advanced topic.
+
+## Exercises
+
+1. Draw your name centred on the screen with `DrawCentered`, in the `Title` font, with an outline.
+2. Show a timer in the top-right corner in the format `m:ss.ff`, right-aligned so it doesn't jiggle as the digits change. (Hint: digits have different widths in most fonts. Measure `"0:00.00"` once and align to that.)
+3. Make a dialogue box: a dark rectangle at the bottom of the screen, with wrapped typewriter text. Pressing Space should first reveal the whole line, then move to the next one.
+4. Change your computer's region to French or German and run a game that shows `score.ToString("N0")`. Then fix it with `CultureInfo.InvariantCulture`.
+5. Build a 24-point font straight from the `.ttf` with a Content Builder rule, and compare it with the 16-point `Hud` font scaled by 1.5.
