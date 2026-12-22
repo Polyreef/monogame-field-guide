@@ -3,7 +3,7 @@
 <XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
   <Asset Type="Graphics:FontDescription">
     <!-- The .ttf file next to this one (without its extension), or an installed font's name. -->
-    <FontName>PixelifySans</FontName>
+    <FontName>SpaceGrotesk-Bold</FontName>
     <!-- Size in points. -->
     <Size>36</Size>
     <!-- Extra pixels between characters. -->

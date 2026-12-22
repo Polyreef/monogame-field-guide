@@ -53,8 +53,8 @@ public class TitleScene : Scene
         SpriteFont hud = _game.Assets.Hud;
         float middle = Tuning.ScreenWidth / 2f;
         batch.Begin(samplerState: SamplerState.PointClamp);
-        Neon.DrawGlowingText(batch, _game.Assets.Title, "Neon Swarm",
-            new Vector2(middle, 210f), Palette.Ship, scale: 2f);
+        Neon.DrawGlowingText(batch, _game.Assets.Logo, "Neon Swarm",
+            new Vector2(middle, 210f), Palette.Ship);
         // Blinks once a second: slow enough to be comfortable to look at.
         if (_time % 1f < 0.6f)
             Neon.DrawCentered(batch, hud, "Press Enter or A to play",

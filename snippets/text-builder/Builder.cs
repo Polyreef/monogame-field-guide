@@ -24,7 +24,7 @@ public class FontBuilder : ContentBuilder
 
         // [snippet:TtfRule]
         // Build a font straight from a .ttf, with settings in code:
-        content.Include("Fonts/PixelifySans.ttf", "Fonts/Dialog",
+        content.Include("Fonts/SpaceGrotesk-Medium.ttf", "Fonts/Dialog",
             new FontImporter
             {
                 Size = 24,

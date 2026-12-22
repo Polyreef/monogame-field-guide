@@ -7,7 +7,7 @@ level: beginner
 
 Time to put the pieces together. In this chapter you'll build a complete game: bounce a ball off a paddle to break walls of bricks, across three levels, with a title screen, lives, score, sound, music, particle effects and a high score that's saved between sessions.
 
-<figure class="fig"><img src="img/brick-breaker.png" alt="Brick Breaker in action: rows of red, orange, yellow, green and blue bricks at the top, some broken, with orange sparks flying from a brick that just broke. The ball is in mid-air and the white paddle is at the bottom. The score bar shows score 700, best score 0, level 1 and three hearts." width="960" height="540" loading="lazy"><figcaption>The finished game, captured with its built-in F12 screenshot key.</figcaption></figure>
+<figure class="fig"><img src="img/brick-breaker.png" alt="Brick Breaker in action: rows of red, orange, yellow, green and blue bricks at the top, many of them broken, with red sparks flying from a brick that just broke in the top-left corner. The ball is in mid-air and the white paddle is at the bottom. The score bar shows score 790, best score 0, level 1 and three hearts." width="960" height="540" loading="lazy"><figcaption>The finished game, captured with its built-in F12 screenshot key.</figcaption></figure>
 
 The game is about 700 lines of C# in seven files, not counting comments and blank lines. Everything in it comes from the earlier chapters, so this is a chance to see how the techniques fit together in a real project, and why each one matters.
 
@@ -41,7 +41,7 @@ Copy the assets from the [starter asset pack](downloads/StarterAssets.zip) into 
 
 ```text
 Content/Assets/
-├── Fonts/     Hud.spritefont, Title.spritefont, PixelifySans.ttf, OFL.txt
+├── Fonts/     Hud.spritefont, Title.spritefont, SpaceGrotesk-Medium.ttf, SpaceGrotesk-Bold.ttf, OFL.txt
 ├── Music/     theme.ogg
 ├── Sounds/    bounce.wav, brick.wav, click.wav, lose.wav, paddle.wav, win.wav
 └── Sprites/   ball.png, brick.png, heart.png, paddle.png, pixel.png

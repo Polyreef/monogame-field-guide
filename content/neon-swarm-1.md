@@ -7,7 +7,7 @@ level: advanced
 
 Brick Breaker fitted on one screen, in one class that ran the rules. Neon Swarm is the kind of game where that stops working: an arena bigger than the screen, a camera that follows the ship, hundreds of bullets and particles, enemies that each move their own way, several screens, and a table of high scores. Over three chapters you'll build it with the structure from [Architecture](architecture.html), and most of the techniques from the rest of the guide.
 
-<figure class="fig"><img src="img/neon-swarm.png" alt="Neon Swarm during wave 7. A cyan arrow-shaped ship near the bottom centre fires yellow bullets upwards at a green ring that has just exploded into green streaks, releasing three small green shards. A pack of pink squares closes in from the left, blue diamonds drift around the arena, and old blue sparks fade at the top left. The arena's glowing cyan edge runs down the right side. The HUD shows a score of 97,375, a multiplier of x10, Wave 7 and three ship icons for lives." width="1280" height="720" loading="lazy"><figcaption>The finished game, captured with its F12 screenshot key while a test program played it.</figcaption></figure>
+<figure class="fig"><img src="img/neon-swarm.png" alt="Neon Swarm during wave 11. Beside a cyan arrow-shaped ship in the centre, trailing a dotted cyan line, a green ring has just burst into bright white and green streaks, releasing small green shards. At the upper left, a pink square explodes into pink streaks around two more pink squares, next to a blue square. Green rings and shards drift around the ship, a group of blue diamonds gathers at the bottom left, and faint teal sparks from earlier explosions fade in between. The HUD shows a score of 319,875, a multiplier of x10, Wave 11 and five ship icons for lives." width="1280" height="720" loading="lazy"><figcaption>The finished game, captured with its F12 screenshot key while a test program played it.</figcaption></figure>
 
 The game's own code is about 1,360 lines of C# in 16 files, not counting comments and blank lines. Another 640 lines come unchanged from earlier chapters.
 
@@ -76,7 +76,7 @@ Delete `Source/Game1.cs` and `Content/Assets/readme.txt`. Then copy these files 
 
 ```text
 Content/Assets/
-├── Fonts/     Hud.spritefont, Title.spritefont, PixelifySans.ttf, OFL.txt
+├── Fonts/     Hud, Logo and Title (.spritefont), SpaceGrotesk-Bold and SpaceGrotesk-Medium (.ttf), OFL.txt
 ├── Music/     theme.ogg
 ├── Neon/      bullet, chaser, glow, particle, ship, splitter and wanderer (.png)
 └── Sounds/    click, explosion, hit, lose, powerup, select and shoot (.wav)
@@ -131,7 +131,7 @@ Neon Swarm's look comes from one idea: on a dark background, everything **adds l
 ```csharp file="projects/NeonSwarm/Source/Neon.cs" title="Source/Neon.cs" region="Glowing"
 ```
 
-`DrawGlowing` draws every object in the game twice: first `glow.png`, a soft white circle, stretched to almost three times the object's size and tinted with its colour at 60% brightness; then the shape itself at full brightness. `Neon.cs` also has three small text and line helpers that the menus use: `DrawLine` stretches a one-pixel texture, `DrawCentered` places text on whole pixels so the pixel font stays sharp, and `DrawGlowingText` draws text eight times around itself, faintly, to give it a halo.
+`DrawGlowing` draws every object in the game twice: first `glow.png`, a soft white circle, stretched to almost three times the object's size and tinted with its colour at 60% brightness; then the shape itself at full brightness. `Neon.cs` also has three small text and line helpers that the menus use: `DrawLine` stretches a one-pixel texture, `DrawCentered` places text on whole pixels so it stays sharp, and `DrawGlowingText` draws text eight times around itself, faintly, to give it a halo.
 
 > [!NOTE]
 > Adding light has a useful side effect: the result is the same in any order. Part 2 uses that to cut the number of draw calls from over a hundred to about ten.
@@ -192,7 +192,7 @@ The title screen drifts slowly over the arena while it waits:
 ```csharp file="projects/NeonSwarm/Source/Scenes/TitleScene.cs" title="Source/Scenes/TitleScene.cs" region="TitleScene"
 ```
 
-The camera is the same `Camera2D` that follows the ship in the game; here it just moves in a slow loop. The "Press Enter" prompt blinks once a second, which keeps it well away from the flashing rates that can be uncomfortable or dangerous (see [Keep it comfortable](game-feel.html#keep-it-comfortable)). The best score's text is built once, in `LoadContent`, instead of formatting a number 60 times a second.
+The camera is the same `Camera2D` that follows the ship in the game; here it just moves in a slow loop. The game's name uses the 72-point `Logo` font: the 36-point `Title` font drawn twice as large would look blocky (see [Crisp text](text.html#crisp-text)). The "Press Enter" prompt blinks once a second, which keeps it well away from the flashing rates that can be uncomfortable or dangerous (see [Keep it comfortable](game-feel.html#keep-it-comfortable)). The best score's text is built once, in `LoadContent`, instead of formatting a number 60 times a second.
 
 The pause screen is an **overlay**: the scene manager keeps drawing the game below it, but only updates the scene on top, so the game freezes behind a dark veil:
 
@@ -234,7 +234,7 @@ The game-over screen adds the score to the table, saves it, and shows the result
 ```csharp file="projects/NeonSwarm/Source/Scenes/GameOverScene.cs" title="Source/Scenes/GameOverScene.cs" region="GameOverScene"
 ```
 
-The optional `recordScore` parameter lets part 3's self-playing mode skip the table. All the numbers are formatted with `CultureInfo.InvariantCulture`. In French, `ToString("N0")` separates thousands with a narrow no-break space, which the pixel font doesn't have (see [Numbers and the player's language](text.html#numbers-and-the-players-language)). The date uses the invariant culture too, so it's always `2026-12-21`, whatever the player's calendar settings. The scores are right-aligned by measuring each one, because in this font a 1 is narrower than the other digits. The first 0.8 seconds ignore input, so a player who was pressing buttons when the game ended doesn't skip the screen by accident.
+The optional `recordScore` parameter lets part 3's self-playing mode skip the table. All the numbers are formatted with `CultureInfo.InvariantCulture`. In French, `ToString("N0")` separates thousands with a narrow no-break space, which Space Grotesk doesn't have (see [Numbers and the player's language](text.html#numbers-and-the-players-language)). The date uses the invariant culture too, so it's always `2026-12-21`, whatever the player's calendar settings. The scores are right-aligned by measuring each one, because in this font a 1 is narrower than the other digits. The first 0.8 seconds ignore input, so a player who was pressing buttons when the game ended doesn't skip the screen by accident.
 
 ## Try it
 

@@ -16,7 +16,7 @@ You need a `.ttf` or `.otf` font file you're allowed to ship with your game. Goo
 - **[Google Fonts](https://fonts.google.com/)**: hundreds of families, nearly all under the SIL Open Font License (OFL), which allows bundling in games. Ship the font's licence text with your game.
 - **Pixel fonts** look great in pixel-art games: search for "pixel font" on Google Fonts or itch.io, and check each licence.
 
-The guide's asset pack uses **Pixelify Sans** (OFL) and includes two ready-made descriptions, `Hud.spritefont` and `Title.spritefont`.
+The guide's asset pack uses **Space Grotesk** (OFL), in its Medium and Bold weights, and includes three ready-made descriptions: `Hud.spritefont` (Medium, 16 point), `Title.spritefont` (Bold, 36 point) and `Logo.spritefont` (Bold, 72 point, for big titles).
 
 > [!CAUTION]
 > Fonts are software with licences. The fonts installed on your computer (Arial, Segoe UI, Helvetica...) usually **don't** allow you to redistribute them inside a game. Use fonts whose licence says you can.
@@ -31,7 +31,7 @@ The classic way is a small XML file next to the font file, describing what to bu
 | Element | Meaning |
 |---|---|
 | `FontName` | A font file in the same folder (name without extension, or with it), or the name of a font installed on the build machine. Prefer the file: it builds the same on every computer. |
-| `Size` | Size in points, rendered at 96 DPI, so one point is 1⅓ pixels. The 16-point `Hud` font measures 26 pixels from one line to the next. |
+| `Size` | Size in points, rendered at 96 DPI, so one point is 1⅓ pixels. The 16-point `Hud` font measures 27 pixels from one line to the next. |
 | `Spacing` | Extra pixels added between characters. |
 | `UseKerning` | Use the font's kerning pairs (for example, pulling "A" and "V" closer). Usually `true`. |
 | `Style` | `Regular`, `Bold`, `Italic` or `Bold, Italic`. It selects the style of an *installed* font. With a font file it does nothing (tested: a `Bold` build of the same file came out identical), so point `FontName` at the bold file instead. |
@@ -78,7 +78,7 @@ Text can contain `\n` for line breaks. `\r` is ignored, so Windows line endings 
 
 ## Measuring and aligning
 
-`MeasureString` returns the size of a piece of text in pixels, as a `Vector2`. Measured from the 16-point `Hud` font: `"Hello"` is 49 × 26, and `"Hello\nWorld"` is 60 × 52 (two lines, as wide as the widest line). The height of one line is the font's `LineSpacing` (26 here), including the gap to the next line.
+`MeasureString` returns the size of a piece of text in pixels, as a `Vector2`. Measured from the 16-point `Hud` font: `"Hello"` is 49 × 27, and `"Hello\nWorld"` is 58 × 54 (two lines, as wide as the widest line). The height of one line is the font's `LineSpacing` (27 here), including the gap to the next line.
 
 With the size you can align text any way you like. Right-aligned, for a score in the corner:
 
@@ -172,9 +172,9 @@ Add the Unicode ranges your languages need to `CharacterRegions`:
 | Cyrillic (Russian, Ukrainian...) | add 1024–1279 |
 | Japanese, Chinese, Korean | thousands of characters: see below |
 
-The font file must actually contain those characters; check on its Google Fonts page or in a font viewer. Pixelify Sans covers the Latin alphabets of most European languages, but not complete Greek or Cyrillic.
+The font file must actually contain those characters; check on its Google Fonts page or in a font viewer. Space Grotesk covers the Latin alphabets of most European languages, but not Greek or Cyrillic.
 
-Every character is stored in the font texture, so the number of characters and the size multiply. Measured: the 16-point `Hud` font with 319 characters builds a 256 × 276 texture, and the 36-point `Title` font a 512 × 548 one. A Chinese font needs several thousand characters, which at a large size outgrows any texture. For those languages, include only the characters your game's text actually uses (a tool can collect them from your text files), or render glyphs at runtime with a library such as FontStashSharp.
+Every character is stored in the font texture, so the number of characters and the size multiply. Measured: the 16-point `Hud` font with 319 characters builds a 256 × 288 texture, and the 36-point `Title` font a 1024 × 316 one. The 72-point `Logo` font holds only the 95 Basic Latin characters, and still needs 1024 × 324. A Chinese font needs several thousand characters, which at a large size outgrows any texture. For those languages, include only the characters your game's text actually uses (a tool can collect them from your text files), or render glyphs at runtime with a library such as FontStashSharp.
 
 ## Crisp text
 
@@ -183,7 +183,7 @@ Every character is stored in the font texture, so the number of characters and t
 - **Pixel fonts**: draw with `SamplerState.PointClamp`, and use the size the font was designed for, or a whole multiple of it.
 - **Texture format**: the font processor compresses glyph textures by default. Testing showed DXT3 on desktop, which keeps glyph edges fine for most fonts. If you see artifacts, set `TextureFormat = TextureProcessorOutputFormat.Color` on the processor, as in the [.ttf example](#option-2-straight-from-a-ttf).
 
-<figure class="fig"><img src="img/text-fonts.png" alt="The Pixelify Sans font in several sizes: a 16 point pangram, accented European text, HUD-style numbers, a 36 point title, GAME OVER in red, and the 16 point font scaled up twice, which looks blocky." width="900" height="420" loading="lazy"><figcaption>The asset pack's fonts. The last line is the 16-point font scaled by 2 with point sampling: usable for a retro look, but not the same as a 32-point font.</figcaption></figure>
+<figure class="fig"><img src="img/text-fonts.png" alt="The Space Grotesk font in several sizes: a 16 point pangram, accented European text and HUD-style numbers in Medium, a 36 point title and a red GAME OVER in Bold, and the 16 point font scaled up twice, which looks blocky." width="900" height="420" loading="lazy"><figcaption>The asset pack's Hud and Title fonts. The last line is the 16-point font scaled by 2 with point sampling: usable for a retro look, but not the same as a 32-point font.</figcaption></figure>
 
 ## Fine-tuning
 

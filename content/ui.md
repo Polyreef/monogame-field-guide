@@ -127,7 +127,7 @@ Phones and consoles have no physical keyboard. There, call `KeyboardInput.Show` 
 
 There are two common approaches:
 
-1. **Draw the UI into the same virtual screen as the game**, as in this chapter's example. Everything is laid out once, at 640 × 360 for example, and scaled up with the rest of the game. It's the simplest option and perfect for pixel-art games. The text is scaled too, so at large window sizes it looks as blocky as the art, which suits a pixel font.
+1. **Draw the UI into the same virtual screen as the game**, as in this chapter's example. Everything is laid out once, at 640 × 360 for example, and scaled up with the rest of the game. It's the simplest option and perfect for pixel-art games. The text is scaled too, so at large window sizes it looks as blocky as the art. That suits a pixel font; a smooth font such as the asset pack's Space Grotesk looks better with the second approach.
 2. **Draw the UI at the window's real resolution**, with a whole-number scale factor:
 
    ```csharp

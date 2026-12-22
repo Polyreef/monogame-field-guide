@@ -47,5 +47,5 @@ The guide's "Project: Brick Breaker" chapter explains every part of the code.
 
 The code is licensed under the MIT License: see `LICENSE`. The sprites, sounds
 and music were generated for the guide and are dedicated to the public domain
-(CC0 1.0). The font is Pixelify Sans, licensed under the SIL
+(CC0 1.0). The font is Space Grotesk, licensed under the SIL
 Open Font License 1.1: see `Content/Assets/Fonts/OFL.txt`.

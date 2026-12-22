@@ -85,7 +85,7 @@ Here are four effects as `ParticleSettings`, using only the options above:
 ```csharp file="snippets/particles/Particles.cs" region="Presets"
 ```
 
-<figure class="fig"><img src="img/particles-presets.png" alt="Four dark panels rendered with the ParticleEmitter class. Fire: a bright yellow-orange flame with red embers rising from it, 89 particles. Smoke: a soft grey plume widening as it rises, 78 particles. Explosion: a round cloud of orange glowing dots, 90 particles. Sparks: thin yellow streaks flying up and outwards, 45 particles." width="1050" height="250" loading="lazy"><figcaption>The four presets, rendered by the <code>ParticleEmitter</code> class in MonoGame with the starter pack's <code>glow.png</code>.</figcaption></figure>
+<figure class="fig"><img src="img/particles-presets.png" alt="Four dark panels rendered with the ParticleEmitter class. Fire: a bright yellow-orange flame with red embers rising from it, 87 particles. Smoke: a soft grey plume widening as it rises, 72 particles. Explosion: a round cloud of orange glowing dots, 90 particles. Sparks: thin yellow streaks flying up and outwards, 45 particles." width="1050" height="250" loading="lazy"><figcaption>The four presets, rendered by the <code>ParticleEmitter</code> class in MonoGame with the starter pack's <code>glow.png</code>.</figcaption></figure>
 
 ## The playground
 

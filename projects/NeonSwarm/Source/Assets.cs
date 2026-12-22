@@ -14,7 +14,7 @@ public class Assets
 {
     public readonly Texture2D Ship, Bullet, Wanderer, Chaser, Splitter;
     public readonly Texture2D Glow, Particle, Pixel;
-    public readonly SpriteFont Hud, Title;
+    public readonly SpriteFont Hud, Title, Logo;
     public readonly SoundEffect Shoot, Hit, Explosion, Lose, PowerUp, Select, Click;
     public readonly Song Music;
 
@@ -30,6 +30,7 @@ public class Assets
 
         Hud = content.Load<SpriteFont>("Fonts/Hud");
         Title = content.Load<SpriteFont>("Fonts/Title");
+        Logo = content.Load<SpriteFont>("Fonts/Logo");    // 72 point, for the title screen
 
         Shoot = content.Load<SoundEffect>("Sounds/shoot");
         Hit = content.Load<SoundEffect>("Sounds/hit");

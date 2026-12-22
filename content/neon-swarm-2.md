@@ -158,7 +158,7 @@ The world is drawn in two batches. The arena comes first, normally. Everything a
 
 That matters because every enemy alternates between two textures, the glow and its shape, and every texture change ends a batch (see [Draw calls and batching](performance.html#draw-calls-and-batching)). In test runs before this change, the busiest frames had about 650 sprites and needed up to **141** draw calls. With the sorting, frames like them took **9 to 11**, and the picture doesn't change, because adding light doesn't depend on order. This only works because everything in that batch is additive: sprites that cover each other must be drawn in order, and sorting would mix them up.
 
-The HUD is drawn last, on top, without the camera, and with point sampling so the pixel font stays sharp. The score and multiplier strings were built when they changed, so drawing them allocates nothing.
+The HUD is drawn last, on top, without the camera, and with point sampling, so the text is copied pixel for pixel from the font's texture and stays sharp. The score and multiplier strings were built when they changed, so drawing them allocates nothing.
 
 ## Try it
 

@@ -2,20 +2,20 @@
    Palette: CornflowerBlue (the colour every MonoGame game starts with), deep ink, Tomato accent. */
 
 @font-face {
-  font-family: "Pixelify Sans";
+  font-family: "Space Grotesk";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 300 700;
   font-display: swap;
-  src: url("fonts/pixelify-sans-latin.woff2") format("woff2");
+  src: url("fonts/space-grotesk-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Pixelify Sans";
+  font-family: "Space Grotesk";
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 300 700;
   font-display: swap;
-  src: url("fonts/pixelify-sans-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("fonts/space-grotesk-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
@@ -56,7 +56,7 @@
   --cloud-shade: light-dark(#d6e4fb, #6d81ad);
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
-  --pixel: "Pixelify Sans", var(--sans);
+  --display: "Space Grotesk", var(--sans);
   --top-h: 56px;
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -95,7 +95,7 @@ kbd {
 .brand {
   display: flex; align-items: center; gap: 10px;
   color: inherit; text-decoration: none;
-  font: 600 20px/1 var(--pixel); white-space: nowrap;
+  font: 700 20px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap;
 }
 .brand .logo { width: 30px; height: 30px; flex: none; }
 .ver {
@@ -161,8 +161,8 @@ kbd {
 .doc { max-width: 900px; margin: 0 auto; }
 .crumbs { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .doc h1 {
-  font: 600 clamp(34px, 4.6vw, 48px)/1.05 var(--pixel);
-  margin: 0 0 14px; letter-spacing: 0;
+  font: 700 clamp(34px, 4.6vw, 48px)/1.05 var(--display);
+  margin: 0 0 14px; letter-spacing: -0.02em;
 }
 .lead { font-size: 19px; line-height: 1.55; color: var(--muted); margin: 0 0 14px; max-width: 68ch; }
 .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 18px; }
@@ -295,7 +295,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
 .steps > ol > li::before {
   content: counter(step); position: absolute; left: 0; top: -2px;
   width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--cf); color: #0f1430; font: 700 16px/1 var(--pixel);
+  background: var(--cf); color: #0f1430; font: 700 16px/1 var(--display);
 }
 
 .fig { margin: 1.6em 0; }
@@ -336,7 +336,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
 /* ---------- Footer ---------- */
 .foot { background: #161a2e; color: #cfd5ee; margin-top: 0; }
 .foot-inner { max-width: 1240px; margin: 0 auto; padding: 36px max(5vw, 16px) 44px; font-size: 14.5px; }
-.foot-brand { display: flex; align-items: center; gap: 10px; font: 600 20px var(--pixel); color: #fff; margin-bottom: 12px; --logo-body: #e6e9f5; }
+.foot-brand { display: flex; align-items: center; gap: 10px; font: 700 20px var(--display); letter-spacing: -0.01em; color: #fff; margin-bottom: 12px; --logo-body: #e6e9f5; }
 .foot-brand .logo { width: 28px; height: 28px; }
 .foot p { margin: 0 0 8px; max-width: 80ch; }
 .foot a { color: #b9cdff; }
@@ -359,7 +359,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
   min-height: clamp(560px, 82vh, 780px);
 }
 .hero-copy { position: relative; z-index: 2; max-width: 1240px; width: 100%; margin: 0 auto; padding: clamp(40px, 7vh, 84px) max(5vw, 16px) 0; }
-.hero h1 { font: 600 clamp(40px, 6.4vw, 76px)/1.02 var(--pixel); margin: 0 0 18px; max-width: 14ch; }
+.hero h1 { font: 700 clamp(40px, 6.4vw, 72px)/1.02 var(--display); letter-spacing: -0.03em; margin: 0 0 18px; max-width: 14ch; }
 .hero .hero-sub { font-size: clamp(18px, 2vw, 21px); line-height: 1.5; max-width: 46ch; margin: 0 0 26px; color: var(--hero-muted); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn {
@@ -391,7 +391,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
 
 .band { padding: clamp(40px, 6vw, 80px) max(5vw, 16px); }
 .band-inner { max-width: 1240px; margin: 0 auto; }
-.band h2 { font: 600 clamp(30px, 3.6vw, 42px)/1.1 var(--pixel); margin: 0 0 12px; }
+.band h2 { font: 700 clamp(30px, 3.6vw, 42px)/1.1 var(--display); letter-spacing: -0.02em; margin: 0 0 12px; }
 .band .band-lead { font-size: 18px; color: var(--muted); max-width: 64ch; margin: 0 0 28px; }
 .band.soft { background: var(--bg-soft); }
 .band.ink { background: #161a2e; color: #e8ebf8; }
@@ -406,7 +406,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
 .part-card a:hover { color: var(--link); text-decoration: underline; }
 .path { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; counter-reset: path; padding: 0; margin: 0; list-style: none; }
 .path li { counter-increment: path; padding: 18px; border-radius: 16px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
-.path li::before { content: counter(path); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--cf); color: #0f1430; font: 700 18px/1 var(--pixel); margin-bottom: 10px; }
+.path li::before { content: counter(path); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--cf); color: #0f1430; font: 700 18px/1 var(--display); margin-bottom: 10px; }
 .path strong { display: block; font-size: 17px; color: #fff; margin-bottom: 4px; }
 .path span { color: #b7bfdd; font-size: 15px; }
 .builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 24px; }
@@ -417,7 +417,7 @@ html:not(.js) .tab-label { display: block; font-weight: 700; margin-bottom: 6px;
 .build-card p { margin: 0 0 10px; color: var(--muted); }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px; margin-top: 8px; }
 .fact { border-top: 3px solid var(--cf); padding-top: 12px; }
-.fact b { display: block; font: 600 30px/1.1 var(--pixel); margin-bottom: 4px; }
+.fact b { display: block; font: 700 30px/1.1 var(--display); letter-spacing: -0.02em; margin-bottom: 4px; }
 .fact span { color: var(--muted); font-size: 15px; }
 
 /* ---------- Responsive ---------- */
