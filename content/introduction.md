@@ -133,6 +133,12 @@ Conventions used throughout:
 
 MonoGame itself is released under the **Microsoft Public License (Ms-PL)**: you can use it for free and commercial games, with no fees or royalties.
 
+## Made entirely with AI {#made-with-ai}
+
+This guide is an experiment. Claude, an AI model made by Anthropic, did the research and made the text, the code, the three games, the pictures and the sounds. A person gave the directions. The libraries and the font are other people's work.
+
+So when a chapter says "I tested" or "I measured", the AI ran that code and checked the result. It can still get things wrong. If something doesn't work or looks wrong to you, please [report it on GitHub](https://github.com/Polyreef/monogame-field-guide/issues).
+
 ## Exercises
 
 1. Pick one game from the showcase list above and find out which platforms it shipped on.

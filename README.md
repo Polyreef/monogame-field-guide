@@ -1,6 +1,6 @@
 # MonoGame Field Guide
 
-An unofficial guide to making games with MonoGame 3.8.6 and C#, for people who have never used MonoGame. Its 41 chapters go from installing the tools to three complete games, Brick Breaker, the platformer Little Blue Hood and Neon Swarm, and end with a cheat sheet and a glossary. For jobs that most games share, it uses the community's libraries: MonoGame.Extended, Gum, MonoGame.Aseprite, Apos.Input, FontStashSharp and others. It isn't affiliated with or endorsed by the MonoGame Foundation.
+An unofficial guide to making games with MonoGame 3.8.6 and C#, for people who have never used MonoGame. **It was made entirely with AI:** Claude did the research and made the text, the code, the games, the pictures and the sounds, and a person gave the directions. Its 39 chapters go from installing the tools to three complete games, Brick Breaker, the platformer Little Blue Hood and Neon Swarm, followed by a cheat sheet and a glossary. For jobs that most games share, it uses the community's libraries: MonoGame.Extended, Gum, MonoGame.Aseprite, Apos.Input, FontStashSharp and others. It isn't affiliated with or endorsed by the MonoGame Foundation.
 
 Read it at **https://polyreef.github.io/monogame-field-guide/**.
 

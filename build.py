@@ -1116,7 +1116,7 @@ def footer_html() -> str:
     return f"""<footer class="foot">
   <div class="foot-inner">
     <div class="foot-brand">{LOGO_SVG}<span>{SITE_NAME}</span></div>
-    <p>An unofficial, community-written guide to MonoGame {MONOGAME_VERSION} and C#. It is not affiliated with or endorsed by the MonoGame Foundation. MonoGame is a trademark of its respective owners.</p>
+    <p>An unofficial guide to MonoGame {MONOGAME_VERSION} and C#, made entirely with <a href="introduction.html#made-with-ai">AI (Claude)</a>. It is not affiliated with or endorsed by the MonoGame Foundation. MonoGame is a trademark of its respective owners.</p>
     <p>The text is licensed under <a href="https://creativecommons.org/licenses/by/4.0/" class="ext" rel="noopener">CC BY 4.0</a> and the code under the <a href="{REPO_URL}/blob/main/LICENSE" class="ext" rel="noopener">MIT License</a>. Found a mistake? <a href="{REPO_URL}/issues" class="ext" rel="noopener">Report it on GitHub</a>.</p>
     <p><a href="index.html">Home</a> · <a href="introduction.html">Start learning</a> · <a href="cheat-sheet.html">Cheat sheet</a> · <a href="{REPO_URL}" class="ext" rel="noopener">Source on GitHub</a> · <a href="https://docs.monogame.net/" class="ext" rel="noopener">Official documentation</a></p>
   </div>
