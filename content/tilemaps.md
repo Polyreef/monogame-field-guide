@@ -73,8 +73,7 @@ You can design small levels in any text editor. Each character is one tile:
 
 `G` is grass, `D` dirt, `B` brick, `C` a crate, `P` a plank, `^` spikes, `@` the player's starting point, and `.` is empty. Level files don't need processing, so tell the Content Builder to copy them as they are:
 
-```csharp
-content.IncludeCopy<WildcardRule>("Levels/*.txt");
+```csharp file="snippets/tilemaps-builder/Builder.cs" region="CopyRule" title=""
 ```
 
 Then read them with `TitleContainer.OpenStream`, which finds files in the game's content folder on every platform, including Android and iOS where there's no ordinary file system:

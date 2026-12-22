@@ -102,8 +102,7 @@ Multiply the zoom rather than adding to it (`Zoom * MathF.Pow(1.1f, notches)`), 
 
 The mouse position is in screen coordinates. To find out what it's pointing at in the world, convert it:
 
-```csharp
-Vector2 mouseWorld = camera.ScreenToWorld(Mouse.GetState().Position.ToVector2());
+```csharp file="snippets/camera/MouseToWorld.cs" region="MouseToWorld" title=""
 ```
 
 Use `mouseWorld` for anything in the world: aiming, clicking on enemies, placing objects in a level editor. Use the raw mouse position for the HUD and menus, which are drawn without the camera.

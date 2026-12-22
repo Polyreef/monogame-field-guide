@@ -79,12 +79,7 @@ The bottom-centre origin `(8, 16)` makes `_heroPosition` the point between the h
 
 Sometimes gameplay must happen on a particular frame: a footstep sound when a foot touches the ground, damage on the frame where the sword connects. The player's `FrameChanged` event makes that easy:
 
-```csharp
-_hero.FrameChanged += frame =>
-{
-    if (_hero.Current == _run && (frame == 0 || frame == 2))
-        _footstep.Play(0.3f, 0f, 0f);    // see the Audio chapter
-};
+```csharp file="snippets/animation/FrameEvents.cs" region="Footsteps" title=""
 ```
 
 ### Frame timing tips
@@ -129,8 +124,7 @@ For a bigger game you might add tweens for `Vector2` and `Color`, delays, sequen
 
 A very common trick is to move something a fraction of the way towards a target every frame, for a camera following the player or a health bar catching up:
 
-```csharp
-position = Vector2.Lerp(position, target, 0.1f);   // frame-rate dependent!
+```csharp file="snippets/animation/FrameEvents.cs" region="NaiveLerp" title=""
 ```
 
 It looks great, but it closes 10% of the gap **per update**, so it moves faster at higher frame rates. Measured in a test, after one second, chasing a target 100 pixels away:

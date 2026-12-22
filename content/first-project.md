@@ -97,11 +97,7 @@ The key idea: **all of your game code lives in `Source/`**, and every platform p
 
 Each platform has a two-line entry point:
 
-```csharp title="Platforms/DesktopGL/Program.cs"
-using HelloMonoGame;
-
-using var game = new Game1();
-game.Run();
+```csharp file="snippets/first-project-template/Program.cs" title="Platforms/DesktopGL/Program.cs"
 ```
 
 It creates your game and calls `Run`, which opens the window and starts the game loop. `Run` only returns when the game exits. The `using` makes sure the game's resources are released afterwards.
@@ -148,55 +144,7 @@ To upgrade MonoGame later, change the version number on every MonoGame `PackageR
 
 Open `Source/Game1.cs`. This class **is** your game. Here it is with comments explaining each part:
 
-```csharp title="Source/Game1.cs (as generated, with comments added)"
-using Microsoft.Xna.Framework;           // core types: Game, Vector2, Color, Rectangle...
-using Microsoft.Xna.Framework.Graphics;  // drawing: SpriteBatch, Texture2D...
-using Microsoft.Xna.Framework.Input;     // Keyboard, Mouse, GamePad...
-
-namespace HelloMonoGame;
-
-public class Game1 : Microsoft.Xna.Framework.Game   // your game inherits from Game
-{
-    private GraphicsDeviceManager _graphics;  // creates and configures the graphics device
-    private SpriteBatch _spriteBatch;         // draws 2D images and text
-
-    public Game1()
-    {
-        _graphics = new GraphicsDeviceManager(this);
-        Content.RootDirectory = "Content";    // where built assets are loaded from
-        IsMouseVisible = true;                // show the OS mouse cursor over the window
-    }
-
-    protected override void Initialize()
-    {
-        // Runs once, after the graphics device exists but before LoadContent.
-        base.Initialize();                     // this call triggers LoadContent
-    }
-
-    protected override void LoadContent()
-    {
-        // Runs once: load textures, sounds and fonts here.
-        _spriteBatch = new SpriteBatch(GraphicsDevice);
-    }
-
-    protected override void Update(GameTime gameTime)
-    {
-        // Runs every frame (60 times a second by default): game logic goes here.
-#if !__IOS__
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed ||
-            Keyboard.GetState().IsKeyDown(Keys.Escape))
-            Exit();                            // quit on Esc or the gamepad's Back button
-#endif
-        base.Update(gameTime);
-    }
-
-    protected override void Draw(GameTime gameTime)
-    {
-        // Runs every frame after Update: drawing goes here.
-        GraphicsDevice.Clear(Color.CornflowerBlue);
-        base.Draw(gameTime);
-    }
-}
+```csharp file="snippets/first-project-template/Game1.cs" title="Source/Game1.cs (as generated, with comments added)"
 ```
 
 A few details worth knowing now:
@@ -256,6 +204,7 @@ MonoGame also ships **2D starter kits**: `mg2dstartkit` (a small complete game, 
 | `Couldn't find a project to run` | You ran `dotnet run` in the solution folder. Add `--project Platforms/DesktopGL`. |
 | Errors about the content builder or `project.assets.json` | Build the whole solution once with `dotnet build` in the solution folder, then run the platform again. |
 | DesktopVK exits at once, or reports that it can't create a Vulkan instance or device | Your graphics driver doesn't support Vulkan, or its Vulkan driver isn't installed. Update or install the driver, or use DesktopGL. |
+| `warning NU1903` about YamlDotNet 16.3.0 | YamlDotNet is a library that MonoGame's content builder depends on. Since December 2026, NuGet warns that a specially crafted YAML file can crash a program that reads it with this version. The content builder only runs on your computer, on your own files, and your game doesn't include it, so you can ignore the warning. To hide it, add `<ItemGroup><NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" /></ItemGroup>` to `Content/Content.csproj`, as the guide's two games do. It goes away by itself once MonoGame depends on version 18.1.2 or later. |
 | A black or white window that never turns blue | Usually an outdated graphics driver. Update it and try the other back end. |
 | macOS refuses to open the game | Run it from the terminal with `dotnet run` during development. Distributing games to other Macs needs signing; see [Publishing](publishing.html). |
 

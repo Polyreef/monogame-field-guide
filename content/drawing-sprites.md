@@ -179,15 +179,7 @@ Use them as `_spriteBatch.DrawRectangle(_pixel, hitbox, Color.Red);` for debug h
 
 `Begin` has more options. You'll meet them in later chapters; use named arguments to set only the ones you need:
 
-```csharp
-_spriteBatch.Begin(
-    sortMode: SpriteSortMode.Deferred,
-    blendState: BlendState.AlphaBlend,
-    samplerState: SamplerState.PointClamp,
-    depthStencilState: null,      // depth testing, rarely used in 2D
-    rasterizerState: null,        // e.g. scissor rectangles for clipping UI
-    effect: null,                 // a custom shader: see the Shaders chapter
-    transformMatrix: null);       // moves, zooms and rotates everything: see the Camera chapter
+```csharp file="snippets/drawing-sprites/BeginOptions.cs" region="BeginOptions" title=""
 ```
 
 ## A Sprite class

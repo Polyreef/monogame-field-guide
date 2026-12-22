@@ -4,7 +4,7 @@ An unofficial guide to making games with MonoGame 3.8.6 and C#, for people who h
 
 Read it at **https://polyreef.github.io/monogame-field-guide/**.
 
-The website is generated from the Markdown files in `content/` by `build.py`, and every piece of C# it shows is compiled against MonoGame before it's published. Every push to `main` rebuilds the site and publishes it to GitHub Pages, through `.github/workflows/pages.yml`; a broken link stops the build, and the live site stays as it was.
+The website is generated from the Markdown files in `content/` by `build.py`. The C# it shows is quoted from `snippets/` and `projects/`, and all of it compiles against MonoGame 3.8.6.1, except one C# primer example that shows a compiler error on purpose. The publishing workflow doesn't compile anything, so run `tools/verify.py` before you push a code change. Every push to `main` rebuilds the site and publishes it to GitHub Pages, through `.github/workflows/pages.yml`; a broken link stops the build, and the live site stays as it was.
 
 Found a mistake, or something that no longer works with a newer MonoGame? [Open an issue](https://github.com/Polyreef/monogame-field-guide/issues).
 
@@ -13,7 +13,7 @@ Found a mistake, or something that no longer works with a newer MonoGame? [Open 
 | Path | Contents |
 |---|---|
 | `content/` | The pages, in Markdown, and their images in `content/img/` |
-| `snippets/` | The C# and shader code quoted by the pages, one folder per chapter. Every folder compiles. |
+| `snippets/` | The C# and shader code quoted by the pages, in folders named after the chapters. Every folder compiles. |
 | `projects/` | The complete example projects, `BrickBreaker` and `NeonSwarm`, and the `StarterAssets` pack. The build zips each into `site/downloads/`. |
 | `theme/` | The site's stylesheet, scripts, fonts and icons |
 | `tools/` | Scripts that check the code and make the assets, and `Screens/`, the MonoGame program that renders the guide's illustrations |
@@ -39,9 +39,10 @@ Needs the .NET 10 SDK.
 python3 tools/verify.py             # compile every snippet folder
 python3 tools/verify.py input       # compile one folder
 python3 tools/tidy_snippets.py      # find snippet lines too long for the page
+python3 tools/social_card.py        # redraw theme/social-card.png, the link-preview picture (needs Firefox)
 ```
 
-`verify.py` writes a small project for each folder of `snippets/` into `verify/` and builds it against MonoGame 3.8.6.1: DesktopGL by default, `MonoGame.Framework.Native` for folders whose names end in `-native`, and the content pipeline for folders ending in `-builder`.
+`verify.py` writes a small project for each folder of `snippets/` into `verify/` and builds it against MonoGame 3.8.6.1: DesktopGL by default, `MonoGame.Framework.Native` for folders whose names end in `-native`, and the content pipeline for folders ending in `-builder`. A folder with a `Program.cs` builds as a program instead of a library. The `-checkpoint` folders check Neon Swarm as a chapter leaves it: their `checkpoint.txt` lists what to leave out of the finished game and what to put in its place, and `verify.py` compiles the result.
 
 The example projects are ordinary MonoGame solutions. In `projects/BrickBreaker` or `projects/NeonSwarm`:
 
@@ -61,6 +62,7 @@ dotnet run --project Platforms/DesktopVK
 1. Change `MONOGAME_VERSION` in `build.py` and `MONOGAME` in `tools/verify.py`.
 2. Change the MonoGame `PackageReference` versions in each project under `projects/` and `tools/Screens/`: the platform projects and `Content/Content.csproj`.
 3. Run `tools/verify.py`, build and run both games, and read the release notes for changes the chapters should mention.
+4. Run `tools/social_card.py`, because the link-preview picture shows the version number.
 
 ## Licences
 

@@ -39,6 +39,8 @@ OUT = ROOT / "site"
 
 SITE_NAME = "MonoGame Field Guide"
 REPO_URL = "https://github.com/Polyreef/monogame-field-guide"
+SITE_URL = "https://polyreef.github.io/monogame-field-guide/"   # where the site is published, for link previews
+SOCIAL_CARD = "social-card.png"   # in theme/; made by tools/social_card.py
 MONOGAME_VERSION = "3.8.6"
 
 # The reading order of the guide. Each entry is (part title, [page slugs]).
@@ -756,6 +758,10 @@ def head_html(page: Page) -> str:
     search = page.meta.get("search") or (
         f"{page.title}: a chapter of the {SITE_NAME}, an unofficial step-by-step guide to the MonoGame "
         f"framework for C# game development. {desc}")
+    url_tags = ""
+    if page.slug != "404":
+        url = SITE_URL if page.slug == "index" else f"{SITE_URL}{page.slug}.html"
+        url_tags = f'\n<meta property="og:url" content="{url}">\n<link rel="canonical" href="{url}">'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -768,7 +774,13 @@ def head_html(page: Page) -> str:
 <meta name="theme-color" content="#6495ED">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
-<meta property="og:type" content="article">
+<meta property="og:type" content="{"website" if page.slug == "index" else "article"}">
+<meta property="og:site_name" content="{esc(SITE_NAME)}">{url_tags}
+<meta property="og:image" content="{SITE_URL}assets/{SOCIAL_CARD}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{esc(SITE_NAME)}: make games with MonoGame and C#. A pixel-art platform game scene with a hero jumping toward brick platforms and coins.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
@@ -1010,6 +1022,8 @@ def build() -> int:
     # Output
     if OUT.exists():
         shutil.rmtree(OUT)
+    if not (THEME / SOCIAL_CARD).is_file():
+        raise SystemExit(f"theme/{SOCIAL_CARD} is missing: run python3 tools/social_card.py")
     (OUT / "assets").mkdir(parents=True)
     for item in THEME.iterdir():
         if item.name == "hero.svg":

@@ -132,9 +132,7 @@ The processors have a `Quality` setting (`Best`, `Medium` or `Low`) that trades 
 
 All three versions loaded and played. Set it with a processor parameter in your Content Builder rules:
 
-```csharp
-content.Include<WildcardRule>("Sounds/Ambient/*.wav", new WavImporter(),
-    new SoundEffectProcessor { Quality = ConversionQuality.Medium });   // using Microsoft.Xna.Framework.Content.Pipeline.Audio
+```csharp file="snippets/audio-builder/Builder.cs" region="QualityRule" title=""
 ```
 
 `SoundEffect.FromFile` and `SoundEffect.FromStream` load WAV files at runtime without the pipeline (useful for mods and user content), and `Song.FromUri` does the same for songs.

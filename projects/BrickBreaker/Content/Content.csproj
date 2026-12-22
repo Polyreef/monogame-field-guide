@@ -24,4 +24,11 @@
     <PackageReference Include="AssimpNetter" Version="6.0.5.0" ExcludeAssets="native;build" />
     <PackageReference Include="MonoGame.Library.Assimp" Version="6.0.5.*" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Hides NuGet's warning NU1903 about YamlDotNet 16.3.0, a library the content
+         builder depends on: a specially crafted YAML file can crash a program that
+         reads it. The builder only runs on your computer, and the game doesn't include
+         it. Remove this once MonoGame depends on YamlDotNet 18.1.2 or later. -->
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" />
+  </ItemGroup>
 </Project>

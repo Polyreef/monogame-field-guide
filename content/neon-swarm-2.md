@@ -164,14 +164,7 @@ The HUD is drawn last, on top, without the camera, and with point sampling, so t
 
 The update calls six methods that part 3 writes. To run the game now, add empty versions at the end of the `PlayScene` class:
 
-```csharp
-    // Temporary: part 3 replaces these.
-    private void FillHash() { }
-    private void SeparateEnemies() { }
-    private void ShootEnemies() { }
-    private void CheckShipHit() { }
-    private void RemoveDeadEnemies() { }
-    private void CheckGameOver(float dt) { }
+```csharp file="snippets/neon-swarm-2-checkpoint/Stubs.cs" region="Stubs" title=""
 ```
 
 The compiler warns about a few fields that aren't used yet, such as `_score` and `_kills`; part 3 uses them. Run the game and start playing: the ship flies, the guns fire, the trail streams behind the ship, the camera looks ahead, and the first wave's enemies appear with their warning and close in. Bullets pass straight through them, and nothing can hurt you yet. Because nothing ever dies, the first wave never ends.

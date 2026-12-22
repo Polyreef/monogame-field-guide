@@ -130,11 +130,7 @@ There are two common approaches:
 1. **Draw the UI into the same virtual screen as the game**, as in this chapter's example. Everything is laid out once, at 640 × 360 for example, and scaled up with the rest of the game. It's the simplest option and perfect for pixel-art games. The text is scaled too, so at large window sizes it looks as blocky as the art. That suits a pixel font; a smooth font such as the asset pack's Space Grotesk looks better with the second approach.
 2. **Draw the UI at the window's real resolution**, with a whole-number scale factor:
 
-   ```csharp
-   int uiScale = Math.Max(1, GraphicsDevice.Viewport.Height / 360);
-   _spriteBatch.Begin(transformMatrix: Matrix.CreateScale(uiScale));
-   // Lay out the UI in a (width / uiScale) x (height / uiScale) area,
-   // and divide the mouse position by uiScale before testing buttons.
+   ```csharp file="snippets/ui/UiScale.cs" region="UiScale" title=""
    ```
 
    This keeps the UI crisp on large screens while the game itself may be pixel art. For smooth, non-pixel fonts, scaled text gets blurry, so load the font at a larger size, or use a library such as FontStashSharp that renders fonts at any size (see [Beyond SpriteFont](text.html#beyond-spritefont)).

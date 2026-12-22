@@ -12,7 +12,22 @@ Folders whose name ends in "-native" compile against MonoGame.Framework.Native
 (the package used by the DesktopVK and WindowsDX12 targets) instead of DesktopGL.
 Folders whose name ends in "-builder" are Content Builder code: they compile as a
 console program against MonoGame.Framework.Content.Pipeline, like Content/Content.csproj.
+
+Folders with a checkpoint.txt check a game as a chapter leaves it, before it's finished
+(the Neon Swarm chapters). Instead of compiling the folder's files directly, the
+script copies the game's source into verify/<folder>/src, changes it as the file says,
+and compiles that. One operation per line; paths are relative to the copy, and the
+file names after them are in the snippet folder:
+
+    copy projects/NeonSwarm/Source            start from this source folder
+    delete World/Ship.cs                      a file a later chapter adds
+    file Scenes/PlayScene.cs PlayScene.cs     replace (or add) a whole file
+    region NeonSwarmGame.cs FirstScene FirstScene.cs FirstScene
+                                              replace a [snippet:...] region, markers
+                                              included, with a region of a file here
+    region Scenes/PlayScene.cs Shoot -        delete a region
 """
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -34,13 +49,53 @@ CSPROJ = """<Project Sdk="Microsoft.NET.Sdk">
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../snippets/{name}/**/*.cs" />
+    <Compile Include="{compile}" />
   </ItemGroup>
   <ItemGroup>
 {packages}
   </ItemGroup>
 </Project>
 """
+
+
+def region_lines(path: Path, name: str, where: str) -> tuple[int, int, list[str]]:
+    """The first and last line of a [snippet:name] region, markers included, and the
+    lines between them."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    start = next((i for i, l in enumerate(lines) if l.strip() == f"// [snippet:{name}]"), None)
+    end = next((i for i, l in enumerate(lines) if l.strip() == f"// [/snippet:{name}]"), None)
+    if start is None or end is None or end < start:
+        raise SystemExit(f"{where}: no region '{name}' in {path.relative_to(ROOT)}")
+    return start, end, lines[start + 1:end]
+
+
+def build_checkpoint(folder: Path, src: Path) -> None:
+    """Assembles a checkpoint's source in src from the folder's checkpoint.txt."""
+    if src.exists():
+        shutil.rmtree(src)
+    spec = folder / "checkpoint.txt"
+    for n, raw in enumerate(spec.read_text(encoding="utf-8").splitlines(), 1):
+        words = raw.split("#", 1)[0].split()
+        if not words:
+            continue
+        op, args, where = words[0], words[1:], f"{spec.relative_to(ROOT)}:{n}"
+        try:
+            if op == "copy" and len(args) == 1:
+                shutil.copytree(ROOT / args[0], src)
+            elif op == "delete" and len(args) == 1:
+                (src / args[0]).unlink()
+            elif op == "file" and len(args) == 2:
+                shutil.copyfile(folder / args[1], src / args[0])
+            elif op == "region" and len(args) in (3, 4):
+                target = src / args[0]
+                start, end, _ = region_lines(target, args[1], where)
+                new = [] if args[2] == "-" else region_lines((folder / args[2]).resolve(), args[3], where)[2]
+                lines = target.read_text(encoding="utf-8").split("\n")
+                target.write_text("\n".join(lines[:start] + new + lines[end + 1:]), encoding="utf-8")
+            else:
+                raise SystemExit(f"{where}: can't read '{raw.strip()}'")
+        except FileNotFoundError as e:
+            raise SystemExit(f"{where}: {e.strerror}: {e.filename}")
 
 
 def main() -> int:
@@ -60,11 +115,16 @@ def main() -> int:
             output, nullable, implicit = "Library", "disable", "disable"
             if (folder / "Program.cs").exists():
                 output = "Exe"      # a folder with a Program.cs is a whole program
+        compile = f"../../snippets/{name}/**/*.cs"
+        if (folder / "checkpoint.txt").exists():
+            build_checkpoint(folder, VERIFY / name / "src")
+            compile = "src/**/*.cs"
         refs = "\n".join(f'    <PackageReference Include="{p}" Version="{MONOGAME}" />' for p in packages)
         proj_dir = VERIFY / name
         proj_dir.mkdir(exist_ok=True)
         proj = proj_dir / f"{name}.csproj"
-        text = CSPROJ.format(name=name, packages=refs, output=output, nullable=nullable, implicit=implicit)
+        text = CSPROJ.format(name=name, packages=refs, output=output, nullable=nullable, implicit=implicit,
+                             compile=compile)
         if not proj.exists() or proj.read_text() != text:
             proj.write_text(text)
         result = subprocess.run(["dotnet", "build", str(proj), "-nologo", "-v:q", "-clp:NoSummary", "-tl:off"],

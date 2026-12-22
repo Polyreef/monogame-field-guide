@@ -53,8 +53,7 @@ MonoGame shaders are written in **HLSL**, the shader language of DirectX, in `.f
 
 Add the files to the content builder like any other asset:
 
-```csharp
-content.Include<WildcardRule>("Effects/*.fx");
+```csharp file="snippets/shaders-builder/Builder.cs" region="EffectRule" title=""
 ```
 
 > [!WARNING]

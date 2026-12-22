@@ -1,0 +1,9 @@
+# Neon Swarm as it stands at the end of part 2: the finished game's source without
+# what part 3 adds, plus the stand-ins that parts 1 and 2 ask you to write.
+copy projects/NeonSwarm/Source
+delete Scenes/AutoPilotScene.cs
+region NeonSwarmGame.cs FirstScene ../neon-swarm-1-checkpoint/FirstScene.cs FirstScene
+region Scenes/PlayScene.cs Hash Stubs.cs Stubs
+region Scenes/PlayScene.cs Shoot -
+region Scenes/PlayScene.cs Destroy -
+region Scenes/PlayScene.cs ShipHit -

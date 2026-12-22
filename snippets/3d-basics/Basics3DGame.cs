@@ -106,7 +106,9 @@ public class Basics3DGame : Game
     {
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
         var mouse = Mouse.GetState();
+        // [snippet:CameraUpdate]
         _camera.Update(dt, Keyboard.GetState(), mouse, _previousMouse);
+        // [/snippet:CameraUpdate]
         _hovered = CrateUnder(mouse.Position);
         _previousMouse = mouse;
         base.Update(gameTime);

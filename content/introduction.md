@@ -126,7 +126,7 @@ Conventions used throughout:
 > [!TIP]
 > Type the examples instead of pasting them when you can. Your fingers learn the API faster than your eyes do.
 
-- Every C# example was compiled against MonoGame 3.8.6.1, and the two projects were built and run on Linux with the Vulkan and OpenGL targets.
+- Every C# example was compiled against MonoGame 3.8.6.1, except one in the C# primer that shows a compiler error on purpose, and the two projects were built and run on Linux with the Vulkan and OpenGL targets.
 
 MonoGame itself is released under the **Microsoft Public License (Ms-PL)**: you can use it for free and commercial games, with no fees or royalties.
 

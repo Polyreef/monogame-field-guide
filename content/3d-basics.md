@@ -69,12 +69,7 @@ Every object has its own world matrix; the view and projection belong to the cam
 <figcaption>Only what lies inside the field of view, between the near and far planes, is drawn.</figcaption>
 </figure>
 
-```csharp
-Matrix.CreatePerspectiveFieldOfView(
-    MathHelper.PiOver4,                    // field of view: 45 degrees, top to bottom
-    GraphicsDevice.Viewport.AspectRatio,   // width / height, so nothing is stretched
-    0.1f,                                  // near plane: closer than this is not drawn
-    200f);                                 // far plane: further than this is not drawn
+```csharp file="snippets/3d-basics/Projection.cs" region="Projection" title=""
 ```
 
 Keep the near plane as far out as your game allows. The depth buffer, explained below, has the most precision close to the near plane, and a tiny value such as 0.0001 makes distant surfaces flicker through each other. For strategy games and isometric views, `Matrix.CreateOrthographic(width, height, near, far)` gives a projection without perspective, where far things don't get smaller.
@@ -176,9 +171,7 @@ When two things overlap on screen, the nearer one should win, whatever order the
 
 The window has a 24-bit depth buffer by default (`GraphicsDeviceManager.PreferredDepthStencilFormat` is `Depth24`), and `GraphicsDevice.Clear` clears it every frame. A [render target](render-targets.html) has none unless you ask for one:
 
-```csharp
-var target = new RenderTarget2D(GraphicsDevice, 1280, 720, false,
-    SurfaceFormat.Color, DepthFormat.Depth24);
+```csharp file="snippets/3d-basics/Projection.cs" region="DepthTarget" title=""
 ```
 
 Transparent objects need care, because a see-through window drawn first would still hide what's behind it. Draw all solid things first, then the transparent ones from the farthest to the nearest, with `DepthStencilState.DepthRead`, which tests the depth buffer without writing to it.
@@ -238,8 +231,7 @@ This camera circles around a point, like the camera in a strategy game or a 3D m
 
 Update it every frame, then hand its matrices to the effect, as `Draw` does:
 
-```csharp
-_camera.Update(dt, Keyboard.GetState(), mouse, _previousMouse);
+```csharp file="snippets/3d-basics/Basics3DGame.cs" region="CameraUpdate" title=""
 ```
 
 For a first-person camera, keep the position and the two angles instead, and look from the position in the direction the angles give. The maths is the same as in `Position`, the other way round.

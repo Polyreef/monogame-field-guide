@@ -158,8 +158,7 @@ The game class is short because it only does what's shared:
 
 `LoadContent` asks a `FirstScene` method which scene to start with. For now, it's always the title screen; add this method below `Draw`, and part 3 gives it a second choice:
 
-```csharp
-private Scene FirstScene() => new TitleScene(this);
+```csharp file="snippets/neon-swarm-1-checkpoint/FirstScene.cs" region="FirstScene" title=""
 ```
 
 The fullscreen toggle is the one from [Window and graphics](window-and-graphics.html#fullscreen):
@@ -240,20 +239,7 @@ The optional `recordScore` parameter lets part 3's self-playing mode skip the ta
 
 The title screen creates a `PlayScene`, which you'll write in part 2. To run what you have now, add a placeholder in `Source/Scenes/PlayScene.cs`:
 
-```csharp
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-
-namespace NeonSwarm;
-
-// A placeholder: part 2 replaces this file.
-public class PlayScene : Scene
-{
-    public PlayScene(NeonSwarmGame game) { }
-
-    public override void Draw(GameTime gameTime, SpriteBatch batch) =>
-        GraphicsDevice.Clear(Color.Black);
-}
+```csharp file="snippets/neon-swarm-1-checkpoint/PlayScene.cs" title=""
 ```
 
 Then run `dotnet run --project Platforms/DesktopGL`. The title drifts over the arena with the music playing; <kbd>Enter</kbd> fades to the empty play scene; <kbd>F11</kbd> switches to fullscreen; <kbd>F12</kbd> saves a screenshot to your Pictures folder. Resize the window and notice that the picture scales and gains bars without anything moving.
